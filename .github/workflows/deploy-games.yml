@@ -1,0 +1,41 @@
+name: Deploy games.ai-daily.tech
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-games-ai-daily
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy 奇幻魔方
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy xhs-minitool/package from main
+        env:
+          SSH_KEY: ${{ secrets.GAMES_DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.GAMES_DEPLOY_HOST }}
+          SSH_USER: ${{ secrets.GAMES_DEPLOY_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.GAMES_DEPLOY_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          test -n "$SSH_KEY"
+          test -n "$SSH_HOST"
+          test -n "$SSH_USER"
+          test -n "$SSH_KNOWN_HOSTS"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/games_deploy
+          chmod 600 ~/.ssh/games_deploy
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+          ssh -i ~/.ssh/games_deploy \
+            -o IdentitiesOnly=yes \
+            -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "${SSH_USER}@${SSH_HOST}"

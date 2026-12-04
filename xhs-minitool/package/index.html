@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="description" content="奇幻魔方">
+  <title>奇幻魔方</title>
+  <!-- Copyright (c) 2026 Scene Cube contributors. MIT License. -->
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="./polyfills.js"></script>
+  <script defer src="./xhs-host.js"></script>
+  <script defer src="./cube-state.js"></script>
+  <script defer src="./ground-camera.js"></script>
+  <script defer src="./ground-water.js"></script>
+  <script defer src="./ground-valley.js"></script>
+  <script defer src="./ground-night.js"></script>
+  <script defer src="./ground-natural.js"></script>
+  <script defer src="./ground-surfaces.js"></script>
+  <script defer src="./suite-catalog.js"></script>
+  <script defer src="./cube-habitats.js"></script>
+  <script defer src="./habitat-renderer.js"></script>
+  <script defer src="./habitat-framing.js"></script>
+  <script defer src="./cube.js"></script>
+  <script defer src="./campaign.js"></script>
+  <script defer src="./stage-backdrop.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <div class="workspace">
+      <section class="stage" aria-label="三维魔方舞台">
+        <canvas id="stage-back" aria-hidden="true"></canvas>
+        <canvas id="world" tabindex="0" aria-label="三维场景魔方。拖动格子拧层，拖动空白旋转视角。"></canvas>
+        <div id="fallback" class="fallback" hidden>
+          <p class="fallback-message">当前环境无法绘制三维画面。可点击重试；若仍失败，请换一台支持 WebGL 的设备。</p>
+          <button id="retry-webgl" type="button">重试画面</button>
+        </div>
+
+        <section id="title-screen" class="panel title-screen">
+          <div class="title-plaque">
+            <h1>奇幻魔方</h1>
+            <span class="flourish" aria-hidden="true"></span>
+            <button id="title-cta" class="primary-button" type="button">开始游戏</button>
+          </div>
+        </section>
+
+        <header id="game-hud" class="game-hud" hidden>
+          <button id="btn-menu" type="button"><span class="gem" aria-hidden="true"></span>奇幻魔方</button>
+          <div class="hud-status">
+            <p id="level-label">关卡 1 / 5</p>
+            <p id="suite-label">自然奇境</p>
+          </div>
+        </header>
+
+        <p id="control-hint" class="control-hint" hidden>拖动格子拧层，拖动空白旋转视角</p>
+
+        <div id="loading-mask" class="loading-mask" hidden>正在进入关卡…</div>
+
+        <section id="clear-overlay" class="panel clear-overlay" hidden>
+          <div class="clear-plaque">
+            <h2 id="clear-title">过关</h2>
+            <span class="flourish" aria-hidden="true"></span>
+            <p id="clear-copy">这一座世界已经重新拼齐。</p>
+            <button id="clear-cta" class="primary-button" type="button">下一关</button>
+          </div>
+        </section>
+      </section>
+
+    </div>
+  </main>
+</body>
+</html>

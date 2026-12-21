@@ -54,7 +54,11 @@
     if (screen.width !== pw) screen.width = pw;
     if (screen.height !== ph) screen.height = ph;
     setCanvasCss(screen, cssW, cssH);
-    if (cubeCanvas) setCanvasCss(cubeCanvas, cssW, cssH);
+    if (cubeCanvas) {
+      setCanvasCss(cubeCanvas, cssW, cssH);
+      if (cubeCanvas.width !== pw) cubeCanvas.width = pw;
+      if (cubeCanvas.height !== ph) cubeCanvas.height = ph;
+    }
     if (backCanvas) {
       setCanvasCss(backCanvas, cssW, cssH);
       if (global.StageBackdrop) global.StageBackdrop.refresh();

@@ -90,6 +90,9 @@
 
   global.CubeCanvasView = {
     set: rememberCanvasView,
+    stored: function (canvas) {
+      return readCanvasView(canvas);
+    },
     width: function (canvas) {
       var size = readCanvasView(canvas);
       if (size && size.w) return size.w;

@@ -26,15 +26,25 @@
   const frameSamples = [];
 
   function $(id) { return typeof document !== "undefined" && document.getElementById ? document.getElementById(id) : null; }
+  function recordedViewSize(canvas) {
+    if (!canvas || !root.CubeCanvasView) return null;
+    var stored = root.CubeCanvasView.stored ? root.CubeCanvasView.stored(canvas) : null;
+    if (stored && stored.w > 0 && stored.h > 0) return { width: stored.w, height: stored.h };
+    return null;
+  }
   function viewWidth() {
     if (!stageCanvas) return 0;
+    var recorded = recordedViewSize(stageCanvas);
+    if (recorded) return recorded.width;
     if (stageCanvas.clientWidth) return stageCanvas.clientWidth;
-    return root.CubeCanvasView && root.CubeCanvasView.width ? root.CubeCanvasView.width(stageCanvas) : 0;
+    return root.innerWidth || 0;
   }
   function viewHeight() {
     if (!stageCanvas) return 0;
+    var recorded = recordedViewSize(stageCanvas);
+    if (recorded) return recorded.height;
     if (stageCanvas.clientHeight) return stageCanvas.clientHeight;
-    return root.CubeCanvasView && root.CubeCanvasView.height ? root.CubeCanvasView.height(stageCanvas) : 0;
+    return root.innerHeight || 0;
   }
   function showFallback(text) { fallbackText = text || fallbackText; }
   function hideFallback() { fallbackText = ""; }
@@ -491,6 +501,15 @@
     listenersBound = true;
   }
   function onStageResize() {
+    if (stageCanvas) {
+      const cssW = viewWidth();
+      const cssH = viewHeight();
+      const dpr = densityFor(cssW, cssH);
+      const pw = Math.max(1, Math.round(cssW * dpr));
+      const ph = Math.max(1, Math.round(cssH * dpr));
+      if (stageCanvas.width !== pw) stageCanvas.width = pw;
+      if (stageCanvas.height !== ph) stageCanvas.height = ph;
+    }
     if (focusedFace && closeView) pendingFit = true;
     if (mode === "idle" || (!closeView && !cameraMove && !animation)) view = overviewCamera();
     draw(now(), false);

@@ -144,7 +144,8 @@ root.HabitatRenderer = function(gl, art, atlas) {
   }
   function paint(cubies,move,angle,view,t,canvas,dpr){
     const canvasView=root.CubeCanvasView||null;
-    const w=canvas.clientWidth||(canvasView&&canvasView.width?canvasView.width(canvas):0)||0,h=canvas.clientHeight||(canvasView&&canvasView.height?canvasView.height(canvas):0)||0;
+    const stored=canvasView&&canvasView.stored?canvasView.stored(canvas):null;
+    const w=(stored&&stored.w)||canvas.clientWidth||0,h=(stored&&stored.h)||canvas.clientHeight||0;
     if(!w||!h)return {camera:getCamera(view,1,1),picks:[]};
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
     const camera=getCamera(view,w,h);

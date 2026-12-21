@@ -368,4 +368,4 @@
     }else throw Error("Unknown water habitat: "+id);
   }
   root.GroundWater=Object.freeze({draw});
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

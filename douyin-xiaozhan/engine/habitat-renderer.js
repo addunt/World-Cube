@@ -2,7 +2,7 @@
 
 // Pack the fixed scenery once. Each cubie keeps its own draw range, including
 // during a twist. All four passes use the same perspective and depth buffer.
-globalThis.HabitatRenderer = function(gl, art, atlas) {
+((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).HabitatRenderer = function(gl, art, atlas) {
   const vs=`
     attribute vec3 pos;
     attribute vec4 pigment;
@@ -152,8 +152,9 @@ globalThis.HabitatRenderer = function(gl, art, atlas) {
     const items=[], picks=[];
     for(const cubie of cubies){
       if(!cubie.stickers.length)continue;
-      for(const face of Object.keys(CubeState.faces)){
-        const {origin,normal,right,forward:up}=CubeState.groundFrame(cubie,face,move,angle);
+      const cubeState = ((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).CubeState;
+      for(const face of Object.keys(cubeState.faces)){
+        const {origin,normal,right,forward:up}=cubeState.groundFrame(cubie,face,move,angle);
         const incidence=dot(normal,camera.eye);
         const sticker=cubie.stickers.find(s=>s.face===face);
         if(!sticker && incidence<-.12)continue;

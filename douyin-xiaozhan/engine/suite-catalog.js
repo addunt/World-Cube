@@ -55,4 +55,4 @@
  }
  const api={create,available,resolve,load,isReady,definitions};root.SuiteCatalog=api;
  if(typeof module==='object'&&module.exports)module.exports=api;
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

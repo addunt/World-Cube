@@ -381,4 +381,4 @@
     if(!drawers[id])throw Error("Unknown natural habitat "+id);
     drawers[id](b,t);
   }});
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

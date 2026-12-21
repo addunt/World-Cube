@@ -2,7 +2,7 @@
 
 // The pond and seabed are in the xy plane. Heights, buoyancy, and the
 // ballistic arc of the frog all use the face's local z axis.
-globalThis.GroundNight = (() => {
+((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundNight = (() => {
   const TAU=Math.PI*2, sin=Math.sin, cos=Math.cos;
   const pick=(colors,i)=>colors[(i%colors.length+colors.length)%colors.length];
   const mix=(a,b,t)=>a+(b-a)*t;

@@ -2,7 +2,7 @@
 
 // A view stores yaw, pitch, scale, bank and the world-space look-at point.
 // Camera up follows the featured face normal in each low-angle portrait.
-globalThis.GroundCamera=(()=>{
+((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundCamera=(()=>{
   const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const norm=v=>{const m=Math.hypot(...v);return v.map(n=>n/m)};
@@ -19,7 +19,7 @@ globalThis.GroundCamera=(()=>{
     return [yaw,pitch,zoom,bank,...focus];
   }
   function habitat(face,azimuth,altitude,zoom,focusHeight=1.68,x=0,y=0){
-    const frame=CubeState.faces[face];
+    const frame=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).CubeState.faces[face];
     const h=altitude*Math.PI/180, a=azimuth*Math.PI/180;
     const eye=frame.normal.map((v,i)=>v*Math.sin(h)+Math.cos(h)*(Math.sin(a)*frame.right[i]-Math.cos(a)*frame.up[i]));
     const right=norm(cross(frame.normal,eye)),up=cross(eye,right);

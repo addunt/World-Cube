@@ -233,4 +233,4 @@
   }
  }
  root.GroundEastern=Object.freeze({draw,surface:W.surface,height:W.height,bounds:W.bounds,palettes:inks});
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

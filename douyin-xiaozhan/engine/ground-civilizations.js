@@ -53,4 +53,4 @@
  const fixed=[stationFixed,farmFixed,canalFixed,mineFixed,caravanFixed,greenhouseFixed],live=[stationLive,farmLive,canalLive,mineLive,caravanLive,greenhouseLive],ids=['civ_station','civ_farm','civ_canal','civ_mine','civ_caravan','civ_greenhouse'];
  function draw(id,b,t){const i=ids.indexOf(id);if(i<0)throw Error('Unknown civilization '+id);b.static('civilizations:'+id,()=>fixed[i](b));live[i](b,W.motion(id,t));}
  root.GroundCivilizations=Object.freeze({draw,palettes,surface:W.surface,height:W.height,bounds:W.bounds});
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

@@ -95,4 +95,4 @@
  };
  const boxes=Object.fromEntries(Object.entries(highs).map(([id,heights])=>[id,heights.map((z,i)=>({lo:[i%3-1.5,.5-Math.floor(i/3),0],hi:[i%3-.5,1.5-Math.floor(i/3),z]}))]));
  root.GroundEasternWorld=Object.freeze({surface,height,motion,bounds:id=>boxes[id],at,canal,coast,terrace,tea,smooth});
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

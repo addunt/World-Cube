@@ -2,7 +2,7 @@
 
 // Each image is an original top-down ground material in the exact coordinates
 // of the scene. The banks, sandbars and trails continue across the nine cells.
-globalThis.GroundSurfaces=(()=>{
+((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundSurfaces=(()=>{
   const size=240,cache=new Map();
   const clamp=n=>Math.max(0,Math.min(1,n));
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*clamp(t));
@@ -23,11 +23,11 @@ globalThis.GroundSurfaces=(()=>{
         };
   function get(id){
     if(cache.has(id))return cache.get(id);
-    const eastern=globalThis.GroundEastern?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
+    const eastern=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundEastern?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
     if(id.startsWith("eastern_")&&!eastern)throw Error("Eastern material not ready: "+id);
-    const fantasy=globalThis.GroundFantasy?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
+    const fantasy=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundFantasy?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
     if(id.startsWith("fantasy_")&&!fantasy)throw Error("Fantasy material not ready: "+id);
-    const civilizations=globalThis.GroundCivilizations?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
+    const civilizations=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundCivilizations?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
     if(id.startsWith("civ_")&&!civilizations)throw Error("Civilization material not ready: "+id);
     const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
     const ctx=canvas.getContext("2d"),img=ctx.createImageData(size,size);

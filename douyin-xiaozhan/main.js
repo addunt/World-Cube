@@ -2,7 +2,11 @@ import { pointerToCanvasUV } from "./pointer-coordinates.js";
 import { createCloudProgress } from "./cloud-progress.js";
 import { createScene as createFeedScene } from "./scenes/feed.js";
 
-const ready = typeof dy !== "undefined" && dy.deferFeedReady ? dy.deferFeedReady() : function () {};
+const root = (typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot)
+  || (typeof GameGlobal !== "undefined" && GameGlobal)
+  || (typeof globalThis !== "undefined" && globalThis)
+  || window;
+const ready = dy.deferFeedReady();
 
 const W = 720;
 const H = 1560;
@@ -29,7 +33,7 @@ const loaded = { feed: createFeedScene };
 
 const progress = createCloudProgress(
   function () {
-    const state = window.FantasyCampaign.inspect();
+    const state = root.FantasyCampaign.inspect();
     return { v: 1, cleared: state.cleared };
   },
   function (record) {
@@ -44,9 +48,9 @@ function applyCanvasSize() {
   const nextH = Math.max(1, Math.round(window.innerHeight * nextDpr));
   const changed = view.dpr !== nextDpr || canvas.width !== nextW || canvas.height !== nextH;
   view.dpr = nextDpr;
-  if (window.CubeHost) window.CubeHost.resize(window.innerWidth, window.innerHeight, nextDpr);
-  canvas = window.CubeHost.canvas();
-  ctx = window.CubeHost.context();
+  if (root.CubeHost) root.CubeHost.resize(window.innerWidth, window.innerHeight, nextDpr);
+  canvas = root.CubeHost.canvas();
+  ctx = root.CubeHost.context();
   view.scale = Math.min(canvas.width / W, canvas.height / H);
   view.ox = (canvas.width - W * view.scale) / 2;
   view.oy = (canvas.height - H * view.scale) / 2;
@@ -132,7 +136,7 @@ function loadDetailModule() {
 function render() {
   if (paused || !ctx) return;
   if (active) active.render(ctx);
-  else if (window.CubeHost) window.CubeHost.composite();
+  else if (root.CubeHost) root.CubeHost.composite();
   if (wanted !== "detail" || activeName === wanted || !box) return;
   app.applyDesignTransform(ctx);
   ctx.fillStyle = "#f3e6c8";
@@ -149,7 +153,7 @@ function markReady() {
   readyCalled = true;
   ready();
   setTimeout(function () {
-    void window.FantasyCampaign.load();
+    void root.FantasyCampaign.load();
     void progress.start();
     loadFont().catch(function (err) { console.warn("[font] 中文字体加载失败", err); });
   }, 0);
@@ -238,7 +242,7 @@ function frame(now) {
 async function loadFont() {
   const path = "fonts/LXGWWenKai-Subset.ttf";
   let family = typeof dy !== "undefined" && dy.loadFont ? dy.loadFont(path) : null;
-  if (!family && typeof FontFace === "function" && document.fonts) {
+  if (!family && typeof FontFace === "function" && typeof document !== "undefined" && document.fonts) {
     const face = await new FontFace("LXGW WenKai", "url(" + path + ")").load();
     document.fonts.add(face);
     family = face.family;
@@ -253,14 +257,14 @@ function onLifecycle(state) {
   paused = !state.visible;
   if (paused) {
     active?.cancelPress?.();
-    if (window.FantasyCube && window.FantasyCube.pause) window.FantasyCube.pause();
+    if (root.FantasyCube && root.FantasyCube.pause) root.FantasyCube.pause();
     if (frameId !== null) cancelAnimationFrame(frameId);
     frameId = null;
     return;
   }
-  if (window.FantasyCube && window.FantasyCube.resume) window.FantasyCube.resume();
+  if (root.FantasyCube && root.FantasyCube.resume) root.FantasyCube.resume();
   if (state.type === "show") {
-    void window.FantasyCampaign.retryLoad();
+    void root.FantasyCampaign.retryLoad();
     void progress.start();
   }
   switchScene(state.scene ?? "feed");
@@ -268,8 +272,8 @@ function onLifecycle(state) {
 }
 
 function start() {
-  canvas = window.CubeHost.canvas();
-  ctx = window.CubeHost.context();
+  canvas = root.CubeHost.canvas();
+  ctx = root.CubeHost.context();
   applyCanvasSize();
   bindInput();
   window.addEventListener("resize", resize);
@@ -301,8 +305,8 @@ function start() {
   }
 }
 
-if (window.CubeHost && window.CubeHost.ready) {
-  window.CubeHost.ready.then(start);
+if (root.CubeHost && root.CubeHost.ready) {
+  root.CubeHost.ready.then(start);
 } else {
   start();
 }

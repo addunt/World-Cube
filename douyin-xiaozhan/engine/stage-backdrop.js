@@ -720,7 +720,7 @@
     var cssW = Math.max(1, canvas.__viewWidth || rec.width || 1);
     var cssH = Math.max(1, canvas.__viewHeight || rec.height || 1);
     var cap = 1.5;
-    var dpr = Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(2000000 / (cssW * cssH)));
+    var dpr = Math.min(global.devicePixelRatio || 1, cap, Math.sqrt(2000000 / (cssW * cssH)));
     var w = Math.max(1, Math.round(cssW * dpr));
     var h = Math.max(1, Math.round(cssH * dpr));
     var key = currentKey();
@@ -748,4 +748,4 @@
     refresh: function () { fit(true); },
     canvas: function () { return canvas; }
   };
-})(window);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

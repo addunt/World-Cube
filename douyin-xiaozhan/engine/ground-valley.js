@@ -567,4 +567,4 @@
     else if(id==="lake")lake(b,t);
     else throw Error("Unknown ground habitat "+id);
   }});
-})(globalThis);
+})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

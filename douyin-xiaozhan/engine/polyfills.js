@@ -1,12 +1,36 @@
 "use strict";
 /* ES2017 / Chrome 61 polyfills for the official Android baseline.
-   Loaded first as a classic script. No import/export, no eval. */
-(function (global) {
+   Loaded first as a classic script. No import/export, no eval.
+   Douyin container probes wrap this file in a CommonJS sandbox whose
+   GameGlobal / window / globalThis aliases are the same facade, while
+   Element and Node may exist without a usable prototype. */
+(function () {
+  function sharedRoot() {
+    try {
+      if (typeof GameGlobal !== "undefined" && GameGlobal) return GameGlobal;
+    } catch (err) {}
+    try {
+      if (typeof globalThis !== "undefined" && globalThis) return globalThis;
+    } catch (err) {}
+    try {
+      if (typeof window !== "undefined" && window) return window;
+    } catch (err) {}
+    try {
+      if (typeof self !== "undefined" && self) return self;
+    } catch (err) {}
+    return {};
+  }
+
+  var global = sharedRoot();
+  try {
+    global.__sceneCubeRoot = global;
+  } catch (err) {}
+
   if (typeof global.globalThis === "undefined") {
     try {
       Object.defineProperty(global, "globalThis", { configurable: true, enumerable: false, writable: true, value: global });
     } catch (err) {
-      global.globalThis = global;
+      try { global.globalThis = global; } catch (err2) {}
     }
   }
 
@@ -64,10 +88,21 @@
     };
   }
 
-  if (typeof Element !== "undefined" && typeof Element.prototype.replaceChildren !== "function") {
-    Element.prototype.replaceChildren = function () {
-      while (this.firstChild) this.removeChild(this.firstChild);
-      if (arguments.length && this.append) this.append.apply(this, arguments);
+  // The canvas host never calls Element/Node DOM helpers. Skip prototype
+  // polyfills when the container exposes the constructor without a prototype.
+  var elementProto = typeof Element !== "undefined" ? Element.prototype : null;
+  if (elementProto && typeof elementProto.replaceChildren !== "function") {
+    try {
+      elementProto.replaceChildren = function () {
+        while (this.firstChild) this.removeChild(this.firstChild);
+        if (arguments.length && this.append) this.append.apply(this, arguments);
+      };
+    } catch (err) {}
+  }
+
+  if (typeof global.matchMedia !== "function") {
+    global.matchMedia = function () {
+      return { matches: false, media: "", addListener: function () {}, removeListener: function () {}, addEventListener: function () {}, removeEventListener: function () {} };
     };
   }
 
@@ -81,6 +116,7 @@
         var entries = [];
         for (var i = 0; i < self._targets.length; i++) {
           var target = self._targets[i];
+          if (!target || typeof target.getBoundingClientRect !== "function") continue;
           var rect = target.getBoundingClientRect();
           var width = rect.width;
           var height = rect.height;
@@ -100,7 +136,7 @@
       if (this._targets.indexOf(target) === -1) this._targets.push(target);
       if (!this._timer) {
         this._timer = setInterval(this._check, 200);
-        if (typeof window !== "undefined") window.addEventListener("resize", this._check);
+        if (typeof global.addEventListener === "function") global.addEventListener("resize", this._check);
       }
       this._check();
     };
@@ -114,7 +150,7 @@
         clearInterval(this._timer);
         this._timer = 0;
       }
-      if (typeof window !== "undefined") window.removeEventListener("resize", this._check);
+      if (typeof global.removeEventListener === "function") global.removeEventListener("resize", this._check);
     };
   }
-})(typeof window !== "undefined" ? window : self);
+})();

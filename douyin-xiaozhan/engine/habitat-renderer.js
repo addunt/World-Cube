@@ -142,7 +142,8 @@
     return {eye,right,up,column,project(p){const [x,y,,w0]=column(p,true);return [(x/w0+1)*w*.5,(1-y/w0)*h*.5,dot(p,eye)];}};
   }
   function paint(cubies,move,angle,view,t,canvas,dpr){
-    const w=canvas.clientWidth||canvas.__viewWidth||0,h=canvas.clientHeight||canvas.__viewHeight||0;
+    const canvasView=(((typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).CubeCanvasView)||null;
+    const w=canvas.clientWidth||(canvasView&&canvasView.width?canvasView.width(canvas):0)||0,h=canvas.clientHeight||(canvasView&&canvasView.height?canvasView.height(canvas):0)||0;
     if(!w||!h)return {camera:getCamera(view,1,1),picks:[]};
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
     const camera=getCamera(view,w,h);

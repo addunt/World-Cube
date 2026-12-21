@@ -22,9 +22,47 @@
   }
 
   var global = sharedRoot();
-  try {
-    global.__sceneCubeRoot = global;
-  } catch (err) {}
+  var canvasViewSizes = typeof WeakMap === "function" ? new WeakMap() : null;
+  var canvasViewFallback = [];
+
+  function rememberCanvasView(canvas, width, height) {
+    if (!canvas) return;
+    var size = { w: width, h: height };
+    if (canvasViewSizes) {
+      canvasViewSizes.set(canvas, size);
+      return;
+    }
+    for (var i = 0; i < canvasViewFallback.length; i++) {
+      if (canvasViewFallback[i].canvas === canvas) {
+        canvasViewFallback[i].size = size;
+        return;
+      }
+    }
+    canvasViewFallback.push({ canvas: canvas, size: size });
+  }
+
+  function readCanvasView(canvas) {
+    if (!canvas) return null;
+    if (canvasViewSizes) return canvasViewSizes.get(canvas) || null;
+    for (var i = 0; i < canvasViewFallback.length; i++) {
+      if (canvasViewFallback[i].canvas === canvas) return canvasViewFallback[i].size;
+    }
+    return null;
+  }
+
+  global.CubeCanvasView = {
+    set: rememberCanvasView,
+    width: function (canvas) {
+      var size = readCanvasView(canvas);
+      if (size && size.w) return size.w;
+      return canvas && canvas.clientWidth || 0;
+    },
+    height: function (canvas) {
+      var size = readCanvasView(canvas);
+      if (size && size.h) return size.h;
+      return canvas && canvas.clientHeight || 0;
+    }
+  };
 
   if (typeof global.globalThis === "undefined") {
     try {
@@ -107,10 +145,12 @@
   }
 
   if (typeof global.ResizeObserver === "undefined") {
+    var resizeObserverSizes = typeof WeakMap === "function" ? new WeakMap() : null;
     global.ResizeObserver = function (callback) {
       this._callback = callback;
       this._targets = [];
       this._timer = 0;
+      this._sizes = [];
       var self = this;
       this._check = function () {
         var entries = [];
@@ -120,9 +160,11 @@
           var rect = target.getBoundingClientRect();
           var width = rect.width;
           var height = rect.height;
-          if (target.__xhsRoW !== width || target.__xhsRoH !== height) {
-            target.__xhsRoW = width;
-            target.__xhsRoH = height;
+          var prev = resizeObserverSizes ? resizeObserverSizes.get(target) : self._sizes[i];
+          if (!prev || prev.w !== width || prev.h !== height) {
+            var next = { w: width, h: height };
+            if (resizeObserverSizes) resizeObserverSizes.set(target, next);
+            else self._sizes[i] = next;
             entries.push({
               target: target,
               contentRect: { width: width, height: height, top: 0, left: 0, right: width, bottom: height }

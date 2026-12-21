@@ -26,8 +26,16 @@
   const frameSamples = [];
 
   function $(id) { return typeof document !== "undefined" && document.getElementById ? document.getElementById(id) : null; }
-  function viewWidth() { return stageCanvas ? (stageCanvas.clientWidth || stageCanvas.__viewWidth || 0) : 0; }
-  function viewHeight() { return stageCanvas ? (stageCanvas.clientHeight || stageCanvas.__viewHeight || 0) : 0; }
+  function viewWidth() {
+    if (!stageCanvas) return 0;
+    if (stageCanvas.clientWidth) return stageCanvas.clientWidth;
+    return root.CubeCanvasView && root.CubeCanvasView.width ? root.CubeCanvasView.width(stageCanvas) : 0;
+  }
+  function viewHeight() {
+    if (!stageCanvas) return 0;
+    if (stageCanvas.clientHeight) return stageCanvas.clientHeight;
+    return root.CubeCanvasView && root.CubeCanvasView.height ? root.CubeCanvasView.height(stageCanvas) : 0;
+  }
   function showFallback(text) { fallbackText = text || fallbackText; }
   function hideFallback() { fallbackText = ""; }
   function createGl(antialias) {

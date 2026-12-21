@@ -19,8 +19,9 @@
   }
 
   function setCanvasCss(canvas, w, h) {
-    canvas.__viewWidth = w;
-    canvas.__viewHeight = h;
+    if (global.CubeCanvasView && typeof global.CubeCanvasView.set === "function") {
+      global.CubeCanvasView.set(canvas, w, h);
+    }
   }
 
   function resize(nextW, nextH, nextDpr) {

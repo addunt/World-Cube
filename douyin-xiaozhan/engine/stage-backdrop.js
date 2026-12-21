@@ -655,7 +655,7 @@
     var h = canvas.height;
     var key = currentKey();
     var rec = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
-    var cssW = Math.max(1, canvas.__viewWidth || rec.width || 1);
+    var cssW = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.width(canvas)) || rec.width || 1);
     var blurPx = Math.max(4, Math.round(BLUR_CSS_PX * (w / cssW)));
     var pad = blurPx * 2;
     var sw = w + pad * 2;
@@ -717,8 +717,8 @@
   function fit(force) {
     if (!canvas) return;
     var rec = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
-    var cssW = Math.max(1, canvas.__viewWidth || rec.width || 1);
-    var cssH = Math.max(1, canvas.__viewHeight || rec.height || 1);
+    var cssW = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.width(canvas)) || rec.width || 1);
+    var cssH = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.height(canvas)) || rec.height || 1);
     var cap = 1.5;
     var dpr = Math.min(global.devicePixelRatio || 1, cap, Math.sqrt(2000000 / (cssW * cssH)));
     var w = Math.max(1, Math.round(cssW * dpr));

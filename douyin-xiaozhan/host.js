@@ -1,6 +1,7 @@
 "use strict";
 /* Single screen canvas compositor: 2D backdrop + offscreen WebGL cube + canvas HUD.
-   The first canvas created is the only on-screen surface. */
+   The official H5 adapter already owns the first/on-screen canvas. Reuse that
+   main canvas; later createElement("canvas") calls are offscreen only. */
 (function (global) {
   var screen = null;
   var ctx = null;
@@ -11,6 +12,7 @@
   var dpr = 1;
   var suite = "title";
   var flashUntil = 0;
+  var booted = false;
   var readyResolve;
   var ready = new Promise(function (resolve) { readyResolve = resolve; });
 
@@ -18,9 +20,28 @@
     return document.createElement("canvas");
   }
 
+  function claimScreenCanvas() {
+    var existing = null;
+    try {
+      if (document.querySelector) existing = document.querySelector("canvas");
+    } catch (err) {}
+    if (!existing) {
+      try {
+        if (document.getElementById) existing = document.getElementById("game");
+      } catch (err) {}
+    }
+    if (existing) return existing;
+    var created = document.createElement("canvas");
+    created.id = "game";
+    created.setAttribute("aria-label", "奇幻魔方");
+    if (document.body) document.body.appendChild(created);
+    return created;
+  }
+
   function setCanvasCss(canvas, w, h) {
-    canvas.__viewWidth = w;
-    canvas.__viewHeight = h;
+    if (global.CubeCanvasView && typeof global.CubeCanvasView.set === "function") {
+      global.CubeCanvasView.set(canvas, w, h);
+    }
   }
 
   function resize(nextW, nextH, nextDpr) {
@@ -33,7 +54,11 @@
     if (screen.width !== pw) screen.width = pw;
     if (screen.height !== ph) screen.height = ph;
     setCanvasCss(screen, cssW, cssH);
-    if (cubeCanvas) setCanvasCss(cubeCanvas, cssW, cssH);
+    if (cubeCanvas) {
+      setCanvasCss(cubeCanvas, cssW, cssH);
+      if (cubeCanvas.width !== pw) cubeCanvas.width = pw;
+      if (cubeCanvas.height !== ph) cubeCanvas.height = ph;
+    }
     if (backCanvas) {
       setCanvasCss(backCanvas, cssW, cssH);
       if (global.StageBackdrop) global.StageBackdrop.refresh();
@@ -72,9 +97,10 @@
   }
 
   function boot() {
-    screen = document.createElement("canvas");
-    screen.setAttribute("aria-label", "奇幻魔方");
-    document.body.appendChild(screen);
+    if (booted) return !!screen;
+    screen = claimScreenCanvas();
+    if (!screen) return false;
+    try { screen.setAttribute("aria-label", "奇幻魔方"); } catch (err) {}
     ctx = screen.getContext("2d");
     cubeCanvas = makeOffscreen();
     backCanvas = makeOffscreen();
@@ -89,7 +115,9 @@
     }
     setSuite("title");
     composite();
+    booted = true;
     readyResolve({ ok: !!started, canvas: screen });
+    return !!started;
   }
 
   global.CubeHost = {
@@ -104,7 +132,9 @@
     cssSize: function () { return { width: cssW, height: cssH, dpr: dpr }; },
     suite: function () { return suite; }
   };
+  if (typeof global.publishSceneModule === "function") global.publishSceneModule("CubeHost", global.CubeHost);
 
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+  if (document.getElementById && document.getElementById("game")) boot();
+  else if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
-})(typeof window !== "undefined" ? window : self);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

@@ -232,4 +232,5 @@
       };
     }
   };
-})(typeof window !== "undefined" ? window : self);
+  if (typeof global.publishSceneModule === "function") global.publishSceneModule("FantasyCampaign", global.FantasyCampaign);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

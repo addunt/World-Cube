@@ -1,6 +1,6 @@
 "use strict";
 
-(() => {
+((root) => {
   const SCRAMBLE_DEPTH = 8;
   const AXES = ["x", "y", "z"];
   const LAYERS = [-1, 0, 1];
@@ -12,7 +12,7 @@
   let qualityTier = "standard";
   let recoverCount = 0;
   const MAX_RECOVER = 3;
-  let pageHidden = !!document.hidden;
+  let pageHidden = typeof document !== "undefined" && !!document.hidden;
   let hiddenAt = 0;
   let mainGl = null;
   let mainRenderer = null;
@@ -25,9 +25,27 @@
   let stopLoop = null;
   const frameSamples = [];
 
-  function $(id) { return document.getElementById(id); }
-  function viewWidth() { return stageCanvas ? (stageCanvas.clientWidth || stageCanvas.__viewWidth || 0) : 0; }
-  function viewHeight() { return stageCanvas ? (stageCanvas.clientHeight || stageCanvas.__viewHeight || 0) : 0; }
+  function $(id) { return typeof document !== "undefined" && document.getElementById ? document.getElementById(id) : null; }
+  function recordedViewSize(canvas) {
+    if (!canvas || !root.CubeCanvasView) return null;
+    var stored = root.CubeCanvasView.stored ? root.CubeCanvasView.stored(canvas) : null;
+    if (stored && stored.w > 0 && stored.h > 0) return { width: stored.w, height: stored.h };
+    return null;
+  }
+  function viewWidth() {
+    if (!stageCanvas) return 0;
+    var recorded = recordedViewSize(stageCanvas);
+    if (recorded) return recorded.width;
+    if (stageCanvas.clientWidth) return stageCanvas.clientWidth;
+    return root.innerWidth || 0;
+  }
+  function viewHeight() {
+    if (!stageCanvas) return 0;
+    var recorded = recordedViewSize(stageCanvas);
+    if (recorded) return recorded.height;
+    if (stageCanvas.clientHeight) return stageCanvas.clientHeight;
+    return root.innerHeight || 0;
+  }
   function showFallback(text) { fallbackText = text || fallbackText; }
   function hideFallback() { fallbackText = ""; }
   function createGl(antialias) {
@@ -43,7 +61,7 @@
     const w = Math.max(1, width), h = Math.max(1, height);
     const cap = qualityTier === "low" ? 1 : 1.5;
     const budget = qualityTier === "low" ? 1000000 : 2000000;
-    return Math.min(window.devicePixelRatio || 1, cap, Math.sqrt(budget / (w * h)));
+    return Math.min(root.devicePixelRatio || 1, cap, Math.sqrt(budget / (w * h)));
   }
   function capturePointer(target, id) {
     try { if (target && typeof target.setPointerCapture === "function") target.setPointerCapture(id); }
@@ -71,18 +89,20 @@
   let onInteract = null;
   let solvedThisScramble = false;
   let playRequest = 0;
-  const state = CubeState;
-  const art = CubeHabitats;
+  const state = root.CubeState;
+  const art = root.CubeHabitats;
   const faces = Object.entries(state.faces);
   const atlasOf = { ...(art.suites.natural && art.suites.natural.atlasOf || {}) };
   let sceneById = new Map((art.suites.natural && art.suites.natural.scenes || []).map((scene) => [scene.id, scene]));
-  const portrait = GroundCamera.habitat;
+  const portrait = root.GroundCamera.habitat;
   const azimuth = { PY: 24, PZ: 16, PX: -23, NX: 18, NZ: 26, NY: -16 };
   const naturalAngles = { PY: [12, 34], PZ: [14, 42], PX: [40, 32], NX: [-12, 32], NZ: [22, 40], NY: [-24, 38] };
   const faceOrder = ["PZ", "PX", "PY", "NX", "NZ", "NY"];
   const axisIndex = { x: 0, y: 1, z: 2 };
   const quarter = Math.PI / 2;
-  const motionPreference = matchMedia("(prefers-reduced-motion: reduce)");
+  const motionPreference = typeof root.matchMedia === "function"
+    ? root.matchMedia("(prefers-reduced-motion: reduce)")
+    : { matches: false };
   const now = () => performance.now() / 1000;
   const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -112,7 +132,7 @@
       const [a, h] = naturalAngles[face];
       candidate = portrait(face, a, h, 1.21, 1.43);
     }
-    return HabitatFraming.fit(candidate, HabitatFraming.points(art, atlasOf, cubies, low ? face : null), viewWidth(), viewHeight(), getCamera);
+    return root.HabitatFraming.fit(candidate, root.HabitatFraming.points(art, atlasOf, cubies, low ? face : null), viewWidth(), viewHeight(), getCamera);
   }
 
   // Title (idle) only: raise the cube so it sits between the top of the
@@ -124,11 +144,11 @@
     if (!renderer) return base.slice();
     const width = viewWidth();
     const height = viewHeight();
-    const result = HabitatFraming.fit(base, HabitatFraming.points(art, atlasOf, cubies), width, height, getCamera);
+    const result = root.HabitatFraming.fit(base, root.HabitatFraming.points(art, atlasOf, cubies), width, height, getCamera);
     if (mode === "idle" && width > 0 && height > 0) {
       const unitScale = Math.min(width, height) * 0.166 * (result[2] || 1);
       const dy = (height * TITLE_CUBE_LIFT) / unitScale;
-      const { up } = GroundCamera.axes(result);
+      const { up } = root.GroundCamera.axes(result);
       for (let k = 0; k < 3; k++) result[k + 4] -= up[k] * dy;
     }
     return result;
@@ -223,7 +243,7 @@
     }
     const resizeView = view.slice();
     resizeView[2] = 1.21;
-    view = HabitatFraming.fit(resizeView, HabitatFraming.points(art, atlasOf, cubies), viewWidth(), viewHeight(), getCamera);
+    view = root.HabitatFraming.fit(resizeView, root.HabitatFraming.points(art, atlasOf, cubies), viewWidth(), viewHeight(), getCamera);
   }
 
   function maybeDeclareClear() {
@@ -239,7 +259,7 @@
     const modelTime = lastManualTime + (motionPreference.matches ? 0 : clock - manualStart);
     if (cameraMove && advanceCamera) {
       const u = clamp((clock - cameraMove.start) / cameraMove.duration);
-      view = GroundCamera.between(cameraMove.from, cameraMove.to, ease(u));
+      view = root.GroundCamera.between(cameraMove.from, cameraMove.to, ease(u));
       if (u === 1) cameraMove = null;
     }
     if (animation) {
@@ -481,13 +501,22 @@
     listenersBound = true;
   }
   function onStageResize() {
+    if (stageCanvas) {
+      const cssW = viewWidth();
+      const cssH = viewHeight();
+      const dpr = densityFor(cssW, cssH);
+      const pw = Math.max(1, Math.round(cssW * dpr));
+      const ph = Math.max(1, Math.round(cssH * dpr));
+      if (stageCanvas.width !== pw) stageCanvas.width = pw;
+      if (stageCanvas.height !== ph) stageCanvas.height = ph;
+    }
     if (focusedFace && closeView) pendingFit = true;
     if (mode === "idle" || (!closeView && !cameraMove && !animation)) view = overviewCamera();
     draw(now(), false);
   }
 
   function createRenderer() {
-    renderer = HabitatRenderer(mainGl, art, atlasOf);
+    renderer = root.HabitatRenderer(mainGl, art, atlasOf);
     mainRenderer = renderer;
   }
 
@@ -560,7 +589,7 @@
     return true;
   }
 
-  document.addEventListener("visibilitychange", () => {
+  if (typeof document !== "undefined" && document.addEventListener) document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       if (pauseActivity) pauseActivity();
       else {
@@ -596,7 +625,7 @@
     });
   }
 
-  window.FantasyCube = {
+  root.FantasyCube = {
     ready: startupReady,
     scrambleDepth: SCRAMBLE_DEPTH,
     play,
@@ -633,9 +662,9 @@
       };
     }
   };
-  window.sceneCube = {
+  root.sceneCube = {
     ready: startupReady,
-    inspect: () => window.FantasyCube.inspect()
+    inspect: () => root.FantasyCube.inspect()
   };
 
   function attach(canvas) {
@@ -664,18 +693,21 @@
     return boot();
   }
 
-  window.FantasyCube.attach = attach;
-  window.FantasyCube.handlePointer = handlePointer;
-  window.FantasyCube.resize = onStageResize;
-  window.FantasyCube.pause = function () { if (pauseActivity) pauseActivity(); };
-  window.FantasyCube.resume = function () { if (resumeActivity) resumeActivity(); };
-  window.FantasyCube.nudge = function () {
+  root.FantasyCube.attach = attach;
+  root.FantasyCube.handlePointer = handlePointer;
+  root.FantasyCube.resize = onStageResize;
+  root.FantasyCube.pause = function () { if (pauseActivity) pauseActivity(); };
+  root.FantasyCube.resume = function () { if (resumeActivity) resumeActivity(); };
+  root.FantasyCube.nudge = function () {
     if (animation) return false;
     const move = randomMove(null);
     return turn(move, false);
   };
-  window.FantasyCube.fallback = function () { return fallbackText; };
-  window.FantasyCube.canvas = function () { return stageCanvas; };
-  window.FantasyCube.cssSize = function () { return { width: viewWidth(), height: viewHeight() }; };
-})();
-
+  root.FantasyCube.fallback = function () { return fallbackText; };
+  root.FantasyCube.canvas = function () { return stageCanvas; };
+  root.FantasyCube.cssSize = function () { return { width: viewWidth(), height: viewHeight() }; };
+  if (typeof root.publishSceneModule === "function") {
+    root.publishSceneModule("FantasyCube", root.FantasyCube);
+    root.publishSceneModule("sceneCube", root.sceneCube);
+  }
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

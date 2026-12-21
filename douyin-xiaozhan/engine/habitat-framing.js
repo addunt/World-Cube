@@ -65,4 +65,5 @@
     return result;
   }
   root.HabitatFraming=Object.freeze({points,fit});
-})(globalThis);
+  if(typeof root.publishSceneModule==="function")root.publishSceneModule("HabitatFraming",root.HabitatFraming);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

@@ -567,4 +567,5 @@
     else if(id==="lake")lake(b,t);
     else throw Error("Unknown ground habitat "+id);
   }});
-})(globalThis);
+  if(typeof root.publishSceneModule==="function")root.publishSceneModule("GroundValley",root.GroundValley);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

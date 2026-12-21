@@ -1,5 +1,10 @@
 import { drawChip } from "../hud.js";
 
+const root = (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot())
+  || (typeof GameGlobal !== "undefined" && GameGlobal)
+  || (typeof globalThis !== "undefined" && globalThis)
+  || window;
+
 export function createScene() {
   let app = null;
   let press = null;
@@ -16,8 +21,8 @@ export function createScene() {
     mount(hostApp) {
       app = hostApp;
       press = null;
-      if (window.FantasyCampaign) window.FantasyCampaign.backToIdle();
-      if (window.CubeHost) window.CubeHost.setSuite("title");
+      if (root.FantasyCampaign) root.FantasyCampaign.backToIdle();
+      if (root.CubeHost) root.CubeHost.setSuite("title");
     },
     unmount() {
       app = null;
@@ -38,16 +43,16 @@ export function createScene() {
       press = null;
       if (type !== "pointerup" || !cubeHit(p)) return;
       if (Math.hypot(p.x - tapped.x, p.y - tapped.y) > 22) return;
-      const cube = window.FantasyCube;
+      const cube = root.FantasyCube;
       if (cube && cube.nudge) cube.nudge();
-      if (window.CubeHost) window.CubeHost.flash();
+      if (root.CubeHost) root.CubeHost.flash();
       hint = "已拧一层";
       app.vibrate();
       app.invalidate();
     },
     render(ctx) {
       if (!app) return;
-      window.CubeHost.composite();
+      root.CubeHost.composite();
       app.applyDesignTransform(ctx);
       const box = app.box;
       if (!box) return;

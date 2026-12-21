@@ -54,5 +54,6 @@
   requests.set(key,request);return request;
  }
  const api={create,available,resolve,load,isReady,definitions};root.SuiteCatalog=api;
+ if(typeof root.publishSceneModule==="function")root.publishSceneModule("SuiteCatalog",api);
  if(typeof module==='object'&&module.exports)module.exports=api;
-})(globalThis);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

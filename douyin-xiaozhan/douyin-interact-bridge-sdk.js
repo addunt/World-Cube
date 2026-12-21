@@ -31,8 +31,12 @@
   var dy = {
     createCanvas: function () {
       if (!screenCanvas) {
-        screenCanvas = root.document.createElement("canvas");
-        root.document.body.appendChild(screenCanvas);
+        screenCanvas = root.document.querySelector("canvas") || root.document.getElementById("game");
+        if (!screenCanvas) {
+          screenCanvas = root.document.createElement("canvas");
+          screenCanvas.id = "game";
+          root.document.body.appendChild(screenCanvas);
+        }
       }
       return screenCanvas;
     },
@@ -94,4 +98,4 @@
       scene: life.scene
     });
   });
-})(typeof window !== "undefined" ? window : self);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

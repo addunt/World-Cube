@@ -233,4 +233,5 @@
   }
  }
  root.GroundEastern=Object.freeze({draw,surface:W.surface,height:W.height,bounds:W.bounds,palettes:inks});
-})(globalThis);
+ if(typeof root.publishSceneModule==="function")root.publishSceneModule("GroundEastern",root.GroundEastern);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

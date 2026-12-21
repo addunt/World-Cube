@@ -1,5 +1,10 @@
 import { drawButton, drawChip, drawPlaque, hit } from "../hud.js";
 
+const root = (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot())
+  || (typeof GameGlobal !== "undefined" && GameGlobal)
+  || (typeof globalThis !== "undefined" && globalThis)
+  || window;
+
 export function createScene() {
   let app = null;
   let drag = null;
@@ -9,7 +14,7 @@ export function createScene() {
     buttons = [];
     if (!app || !app.box) return;
     const box = app.box;
-    const state = window.FantasyCampaign.inspect();
+    const state = root.FantasyCampaign.inspect();
     const bw = 200;
     const bh = 88;
     buttons.push({ id: "back", label: "返回", x: box.left, y: box.top, w: bw, h: bh });
@@ -47,9 +52,9 @@ export function createScene() {
   }
 
   function ensurePlay() {
-    const state = window.FantasyCampaign.inspect();
+    const state = root.FantasyCampaign.inspect();
     if (state.mode === "idle" || state.mode === "loading") {
-      window.FantasyCampaign.startOrContinue();
+      root.FantasyCampaign.startOrContinue();
     }
   }
 
@@ -70,8 +75,8 @@ export function createScene() {
     },
     cancelPress() { drag = null; },
     update() {
-      const state = window.FantasyCampaign.inspect();
-      if (state.mode === "play") window.FantasyCampaign.noteMove();
+      const state = root.FantasyCampaign.inspect();
+      if (state.mode === "play") root.FantasyCampaign.noteMove();
       layoutButtons();
       return true;
     },
@@ -83,18 +88,18 @@ export function createScene() {
           drag = { id: e.pointerId, button: button.id, x: p.x, y: p.y };
           return;
         }
-        const state = window.FantasyCampaign.inspect();
+        const state = root.FantasyCampaign.inspect();
         if (state.mode !== "play") return;
         const css = cssFromDesign(p);
         drag = { id: e.pointerId, button: null, x: p.x, y: p.y };
-        window.FantasyCube.handlePointer("pointerdown", css.x, css.y, e.pointerId);
+        root.FantasyCube.handlePointer("pointerdown", css.x, css.y, e.pointerId);
         return;
       }
       if (!drag || e.pointerId !== drag.id) return;
       if (type === "pointermove") {
         if (drag.button) return;
         const css = cssFromDesign(p);
-        window.FantasyCube.handlePointer("pointermove", css.x, css.y, e.pointerId);
+        root.FantasyCube.handlePointer("pointermove", css.x, css.y, e.pointerId);
         return;
       }
       const ended = drag;
@@ -103,23 +108,23 @@ export function createScene() {
         const still = buttons.find((item) => item.id === ended.button && hit(p, item));
         if (!still || type !== "pointerup") return;
         app.vibrate();
-        if (ended.button === "back") window.FantasyCampaign.backToIdle();
-        else if (ended.button === "replay") window.FantasyCampaign.replayLevel();
-        else if (ended.button === "next") window.FantasyCampaign.continueAfterClear();
-        else if (ended.button === "continue") window.FantasyCampaign.startOrContinue();
+        if (ended.button === "back") root.FantasyCampaign.backToIdle();
+        else if (ended.button === "replay") root.FantasyCampaign.replayLevel();
+        else if (ended.button === "next") root.FantasyCampaign.continueAfterClear();
+        else if (ended.button === "continue") root.FantasyCampaign.startOrContinue();
         app.invalidate();
         return;
       }
       const css = cssFromDesign(p);
-      window.FantasyCube.handlePointer(type === "pointerup" ? "pointerup" : "pointercancel", css.x, css.y, e.pointerId);
+      root.FantasyCube.handlePointer(type === "pointerup" ? "pointerup" : "pointercancel", css.x, css.y, e.pointerId);
     },
     render(ctx) {
       if (!app) return;
-      window.CubeHost.composite();
+      root.CubeHost.composite();
       app.applyDesignTransform(ctx);
       const box = app.box;
       if (!box) return;
-      const state = window.FantasyCampaign.inspect();
+      const state = root.FantasyCampaign.inspect();
       layoutButtons();
       buttons.forEach(function (btn) {
         if (btn.id === "next" || btn.id === "continue") drawButton(ctx, app.font, btn, btn.label);
@@ -161,7 +166,7 @@ export function createScene() {
         ctx.font = "28px " + app.font;
         ctx.fillText(state.last ? "五座世界都已重新拼齐" : "「" + state.levelName + "」已经重新拼齐", px + pw / 2, py + 226);
       }
-      const fallback = window.FantasyCube && window.FantasyCube.fallback && window.FantasyCube.fallback();
+      const fallback = root.FantasyCube && root.FantasyCube.fallback && root.FantasyCube.fallback();
       if (fallback) {
         drawChip(ctx, app.font, box.left, (box.top + box.bottom) / 2 - 60, box.right - box.left, 120, [fallback, "点一下重试"]);
       }

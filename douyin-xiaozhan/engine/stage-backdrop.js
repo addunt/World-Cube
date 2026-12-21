@@ -654,8 +654,7 @@
     var w = canvas.width;
     var h = canvas.height;
     var key = currentKey();
-    var rec = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
-    var cssW = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.width(canvas)) || rec.width || 1);
+    var cssW = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.width(canvas)) || global.innerWidth || 1);
     var blurPx = Math.max(4, Math.round(BLUR_CSS_PX * (w / cssW)));
     var pad = blurPx * 2;
     var sw = w + pad * 2;
@@ -680,26 +679,20 @@
     if (typeof ctx.imageSmoothingQuality === "string") ctx.imageSmoothingQuality = "low";
     ctx.fillStyle = rgb(fill);
     ctx.fillRect(0, 0, w, h);
-    if (typeof ctx.filter === "string") {
-      ctx.filter = "blur(" + blurPx + "px)";
-      ctx.drawImage(scratch, -pad, -pad);
-      ctx.filter = "none";
+    var scale = Math.max(0.18, Math.min(0.36, 12 / Math.max(blurPx, 1)));
+    var tw = Math.max(1, Math.round(sw * scale));
+    var th = Math.max(1, Math.round(sh * scale));
+    if (!blurTmp) blurTmp = document.createElement("canvas");
+    if (blurTmp.width !== tw) blurTmp.width = tw;
+    if (blurTmp.height !== th) blurTmp.height = th;
+    var tctx = blurTmp.getContext("2d");
+    if (tctx) {
+      tctx.imageSmoothingEnabled = true;
+      tctx.clearRect(0, 0, tw, th);
+      tctx.drawImage(scratch, 0, 0, tw, th);
+      ctx.drawImage(blurTmp, 0, 0, tw, th, -pad, -pad, sw, sh);
     } else {
-      var scale = 0.28;
-      var tw = Math.max(1, Math.round(sw * scale));
-      var th = Math.max(1, Math.round(sh * scale));
-      if (!blurTmp) blurTmp = document.createElement("canvas");
-      if (blurTmp.width !== tw) blurTmp.width = tw;
-      if (blurTmp.height !== th) blurTmp.height = th;
-      var tctx = blurTmp.getContext("2d");
-      if (tctx) {
-        tctx.imageSmoothingEnabled = true;
-        tctx.clearRect(0, 0, tw, th);
-        tctx.drawImage(scratch, 0, 0, tw, th);
-        ctx.drawImage(blurTmp, 0, 0, tw, th, -pad, -pad, sw, sh);
-      } else {
-        ctx.drawImage(scratch, -pad, -pad);
-      }
+      ctx.drawImage(scratch, -pad, -pad);
     }
     var lift = LIFT_RGB[key] || LIFT_RGB.title;
     ctx.globalCompositeOperation = "screen";
@@ -716,9 +709,8 @@
 
   function fit(force) {
     if (!canvas) return;
-    var rec = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : { width: 0, height: 0 };
-    var cssW = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.width(canvas)) || rec.width || 1);
-    var cssH = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.height(canvas)) || rec.height || 1);
+    var cssW = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.width(canvas)) || global.innerWidth || 1);
+    var cssH = Math.max(1, (global.CubeCanvasView && global.CubeCanvasView.height(canvas)) || global.innerHeight || 1);
     var cap = 1.5;
     var dpr = Math.min(global.devicePixelRatio || 1, cap, Math.sqrt(2000000 / (cssW * cssH)));
     var w = Math.max(1, Math.round(cssW * dpr));

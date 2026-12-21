@@ -272,6 +272,7 @@ function onLifecycle(state) {
 }
 
 function start() {
+  if (root.CubeHost && root.CubeHost.boot && !root.CubeHost.canvas()) root.CubeHost.boot();
   canvas = root.CubeHost.canvas();
   ctx = root.CubeHost.context();
   applyCanvasSize();
@@ -298,14 +299,17 @@ function start() {
   if (typeof dy !== "undefined" && typeof dy.onLifecycleChange === "function") {
     dy.onLifecycleChange(onLifecycle);
   } else {
-    onLifecycle({ type: "init", visible: true, scene: "feed" });
+    onLifecycle({ type: "init", visible: true, scene: previewScene === "detail" ? "detail" : "feed" });
   }
-  if (previewScene === "detail") {
+  if (previewScene === "detail" && wanted !== "detail") {
     onLifecycle({ type: "scene", visible: true, scene: "detail" });
   }
+  if (!paused) invalidate();
 }
 
-if (root.CubeHost && root.CubeHost.ready) {
+if (root.CubeHost && root.CubeHost.canvas && root.CubeHost.canvas()) {
+  start();
+} else if (root.CubeHost && root.CubeHost.ready) {
   root.CubeHost.ready.then(start);
 } else {
   start();

@@ -31,8 +31,12 @@
   var dy = {
     createCanvas: function () {
       if (!screenCanvas) {
-        screenCanvas = root.document.createElement("canvas");
-        root.document.body.appendChild(screenCanvas);
+        screenCanvas = root.document.querySelector("canvas") || root.document.getElementById("game");
+        if (!screenCanvas) {
+          screenCanvas = root.document.createElement("canvas");
+          screenCanvas.id = "game";
+          root.document.body.appendChild(screenCanvas);
+        }
       }
       return screenCanvas;
     },

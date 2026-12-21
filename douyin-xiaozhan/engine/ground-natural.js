@@ -381,4 +381,5 @@
     if(!drawers[id])throw Error("Unknown natural habitat "+id);
     drawers[id](b,t);
   }});
-})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));
+  if(typeof root.publishSceneModule==="function")root.publishSceneModule("GroundNatural",root.GroundNatural);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

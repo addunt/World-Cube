@@ -368,4 +368,5 @@
     }else throw Error("Unknown water habitat: "+id);
   }
   root.GroundWater=Object.freeze({draw});
-})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));
+  if(typeof root.publishSceneModule==="function")root.publishSceneModule("GroundWater",root.GroundWater);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

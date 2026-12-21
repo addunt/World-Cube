@@ -4,19 +4,16 @@
   // scripts with a CommonJS `module`, which must not hide CubeState from
   // later classic scripts that read the free identifier or root.CubeState.
   root.CubeState = api;
-  try {
-    if (typeof GameGlobal !== "undefined" && GameGlobal) GameGlobal.CubeState = api;
-  } catch (err) {}
-  try {
-    if (typeof globalThis !== "undefined" && globalThis) globalThis.CubeState = api;
-  } catch (err) {}
-  try {
-    if (typeof window !== "undefined" && window) window.CubeState = api;
-  } catch (err) {}
+  if (typeof root.publishSceneModule === "function") root.publishSceneModule("CubeState", api);
+  else {
+    try { if (typeof GameGlobal !== "undefined" && GameGlobal) GameGlobal.CubeState = api; } catch (err) {}
+    try { if (typeof globalThis !== "undefined" && globalThis) globalThis.CubeState = api; } catch (err) {}
+    try { if (typeof window !== "undefined" && window) window.CubeState = api; } catch (err) {}
+  }
   if (typeof module === "object" && module.exports) {
     module.exports = api;
   }
-})((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self, function () {
+})((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self, function () {
   "use strict";
 
   const axisIndex = Object.freeze({ x: 0, y: 1, z: 2 });

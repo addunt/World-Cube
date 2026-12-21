@@ -2,7 +2,7 @@ import { pointerToCanvasUV } from "./pointer-coordinates.js";
 import { createCloudProgress } from "./cloud-progress.js";
 import { createScene as createFeedScene } from "./scenes/feed.js";
 
-const root = (typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot)
+const root = (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot())
   || (typeof GameGlobal !== "undefined" && GameGlobal)
   || (typeof globalThis !== "undefined" && globalThis)
   || window;

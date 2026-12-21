@@ -1,6 +1,6 @@
 import { drawButton, drawChip, drawPlaque, hit } from "../hud.js";
 
-const root = (typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot)
+const root = (typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot())
   || (typeof GameGlobal !== "undefined" && GameGlobal)
   || (typeof globalThis !== "undefined" && globalThis)
   || window;

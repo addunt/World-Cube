@@ -109,4 +109,5 @@
  const fixed={fantasy_moonshroom:moonFixed,fantasy_crystal:caveFixed,fantasy_ruins:ruinsFixed,fantasy_treehouse:libraryFixed,fantasy_starspring:springFixed,fantasy_dragon:dragonFixed};
  function draw(id,b,t){const f=fixed[id];if(!f)throw Error('Unknown fantasy habitat '+id);b.static(id,()=>f(b));const m=id==='fantasy_dragon'?W.sourceMotion(id,t):W.motion(id,t);({fantasy_moonshroom:moonLiving,fantasy_crystal:caveLiving,fantasy_ruins:ruinsLiving,fantasy_treehouse:libraryLiving,fantasy_starspring:springLiving,fantasy_dragon:dragonLiving})[id](b,m);}
  root.GroundFantasy=Object.freeze({draw,surface:W.surface,height:W.height,bounds:W.bounds,palettes});
-})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));
+ if(typeof root.publishSceneModule==="function")root.publishSceneModule("GroundFantasy",root.GroundFantasy);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

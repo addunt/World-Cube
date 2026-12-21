@@ -50,6 +50,44 @@
     return null;
   }
 
+  function collectRoots() {
+    var roots = [];
+    function add(root) {
+      if (root && roots.indexOf(root) < 0) roots.push(root);
+    }
+    add(global);
+    try { add(typeof GameGlobal !== "undefined" ? GameGlobal : null); } catch (err) {}
+    try { add(typeof globalThis !== "undefined" ? globalThis : null); } catch (err) {}
+    try { add(typeof window !== "undefined" ? window : null); } catch (err) {}
+    try { add(typeof self !== "undefined" ? self : null); } catch (err) {}
+    return roots;
+  }
+
+  function publishSceneModule(name, value) {
+    var roots = collectRoots();
+    for (var i = 0; i < roots.length; i++) {
+      try { roots[i][name] = value; } catch (err) {}
+    }
+    return value;
+  }
+
+  function readSceneModule(name) {
+    var roots = collectRoots();
+    for (var i = 0; i < roots.length; i++) {
+      try {
+        if (roots[i] && roots[i][name] != null) return roots[i][name];
+      } catch (err) {}
+    }
+    return undefined;
+  }
+
+  global.SceneCubeRoot = sharedRoot;
+  global.publishSceneModule = publishSceneModule;
+  global.readSceneModule = readSceneModule;
+  publishSceneModule("SceneCubeRoot", sharedRoot);
+  publishSceneModule("publishSceneModule", publishSceneModule);
+  publishSceneModule("readSceneModule", readSceneModule);
+
   global.CubeCanvasView = {
     set: rememberCanvasView,
     width: function (canvas) {
@@ -63,6 +101,7 @@
       return canvas && canvas.clientHeight || 0;
     }
   };
+  publishSceneModule("CubeCanvasView", global.CubeCanvasView);
 
   if (typeof global.globalThis === "undefined") {
     try {

@@ -2,7 +2,8 @@
 
 // Pack the fixed scenery once. Each cubie keeps its own draw range, including
 // during a twist. All four passes use the same perspective and depth buffer.
-((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).HabitatRenderer = function(gl, art, atlas) {
+(function (root) {
+root.HabitatRenderer = function(gl, art, atlas) {
   const vs=`
     attribute vec3 pos;
     attribute vec4 pigment;
@@ -80,7 +81,7 @@
   function getTexture(id){
     if(!textures.has(id)){
       const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,GroundSurfaces.get(id));
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,root.GroundSurfaces.get(id));
       for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
       for(const k of [gl.TEXTURE_MAG_FILTER,gl.TEXTURE_MIN_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST);
       textures.set(id,tex);
@@ -130,7 +131,7 @@
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k);
   function getCamera(view,w,h){
-    const {eye,right,up}=GroundCamera.axes(view);
+    const {eye,right,up}=root.GroundCamera.axes(view);
     const focus=view.slice(4,7);
     const scale=Math.min(w,h)*.166*view[2];
     const lens=13;
@@ -142,7 +143,7 @@
     return {eye,right,up,column,project(p){const [x,y,,w0]=column(p,true);return [(x/w0+1)*w*.5,(1-y/w0)*h*.5,dot(p,eye)];}};
   }
   function paint(cubies,move,angle,view,t,canvas,dpr){
-    const canvasView=(((typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).CubeCanvasView)||null;
+    const canvasView=root.CubeCanvasView||null;
     const w=canvas.clientWidth||(canvasView&&canvasView.width?canvasView.width(canvas):0)||0,h=canvas.clientHeight||(canvasView&&canvasView.height?canvasView.height(canvas):0)||0;
     if(!w||!h)return {camera:getCamera(view,1,1),picks:[]};
     if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
@@ -153,7 +154,7 @@
     const items=[], picks=[];
     for(const cubie of cubies){
       if(!cubie.stickers.length)continue;
-      const cubeState = ((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).CubeState;
+      const cubeState = root.CubeState;
       for(const face of Object.keys(cubeState.faces)){
         const {origin,normal,right,forward:up}=cubeState.groundFrame(cubie,face,move,angle);
         const incidence=dot(normal,camera.eye);
@@ -215,4 +216,6 @@
   function lost(){ textures.clear(); fixed.clear(); living.clear(); }
   return {paint,getCamera,release,lost};
 };
+if (typeof root.publishSceneModule === "function") root.publishSceneModule("HabitatRenderer", root.HabitatRenderer);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));
 

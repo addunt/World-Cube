@@ -687,4 +687,8 @@
   root.FantasyCube.fallback = function () { return fallbackText; };
   root.FantasyCube.canvas = function () { return stageCanvas; };
   root.FantasyCube.cssSize = function () { return { width: viewWidth(), height: viewHeight() }; };
-})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));
+  if (typeof root.publishSceneModule === "function") {
+    root.publishSceneModule("FantasyCube", root.FantasyCube);
+    root.publishSceneModule("sceneCube", root.sceneCube);
+  }
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

@@ -2,7 +2,8 @@
 
 // Each image is an original top-down ground material in the exact coordinates
 // of the scene. The banks, sandbars and trails continue across the nine cells.
-((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundSurfaces=(()=>{
+(function(root){
+root.GroundSurfaces=(()=>{
   const size=240,cache=new Map();
   const clamp=n=>Math.max(0,Math.min(1,n));
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*clamp(t));
@@ -23,11 +24,11 @@
         };
   function get(id){
     if(cache.has(id))return cache.get(id);
-    const eastern=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundEastern?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
+    const eastern=root.GroundEastern?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
     if(id.startsWith("eastern_")&&!eastern)throw Error("Eastern material not ready: "+id);
-    const fantasy=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundFantasy?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
+    const fantasy=root.GroundFantasy?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
     if(id.startsWith("fantasy_")&&!fantasy)throw Error("Fantasy material not ready: "+id);
-    const civilizations=((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || globalThis).GroundCivilizations?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
+    const civilizations=root.GroundCivilizations?.palettes?.[id]?.map(hex=>{const n=parseInt(hex.slice(1),16);return [n>>16,n>>8&255,n&255];});
     if(id.startsWith("civ_")&&!civilizations)throw Error("Civilization material not ready: "+id);
     const canvas=document.createElement("canvas");canvas.width=canvas.height=size;
     const ctx=canvas.getContext("2d"),img=ctx.createImageData(size,size);
@@ -37,24 +38,24 @@
       const fine=field(x,y,31),salt=hash(i,j),vein=water(x,y);
       let c;
       if(civilizations){
-        const shore=GroundCivilizations.surface(id,x,y),[a,b,wa,wb]=civilizations;
+        const shore=root.GroundCivilizations.surface(id,x,y),[a,b,wa,wb]=civilizations;
         c=shore>=0?mix(a,b,f):mix(wa,wb,f);
         if(shore<0&&vein>.76)c=mix(c,[194,221,202],.26);
         if(id==="civ_greenhouse"&&(Math.abs(x*8-Math.round(x*8))<.06||Math.abs(y*8-Math.round(y*8))<.06))c=mix(c,[46,70,75],.45);
         if(id==="civ_caravan"&&Math.abs(y+.85)<.32)c=mix(c,[177,155,121],.44);
       }else if(fantasy){
-        const shore=GroundFantasy.surface(id,x,y),[a,b,wa,wb]=fantasy;
+        const shore=root.GroundFantasy.surface(id,x,y),[a,b,wa,wb]=fantasy;
         c=shore>=0?mix(a,b,f):mix(wa,wb,f);
         if(shore<0&&vein>.76)c=mix(c,[187,219,215],.28);
         if(id==="fantasy_starspring"&&shore>=0&&salt>.965)c=mix(c,[239,216,151],.67);
         if(id==="fantasy_dragon"&&fine>.60)c=mix(c,[233,243,238],.30);
       }else if(eastern){
-        const shore=GroundEastern.surface(id,x,y),[a,b,wa,wb]=eastern;
+        const shore=root.GroundEastern.surface(id,x,y),[a,b,wa,wb]=eastern;
         c=shore>=0?mix(a,b,f):mix(wa,wb,f);
         if(shore<0&&vein>.76)c=mix(c,[184,210,195],.28);
         if(id==="eastern_zentemple"&&fine>.58)c=mix(c,[244,246,231],.36);
       }else if(Object.hasOwn(naturalPalettes,id)){
-        const shore=GroundNatural.surface(id,x,y);
+        const shore=root.GroundNatural.surface(id,x,y);
         const [a,b,wa,wb,edge]=naturalPalettes[id];
         c=shore>=0?mix(edge,mix(a,b,f),clamp(shore*12)):mix(edge,mix(wa,wb,f),clamp(-shore*14));
         if(shore<-.04&&vein>.76)c=mix(c,id==="volcano"?[255,202,91]:[186,214,183],.35);
@@ -62,7 +63,7 @@
         if(id==="snow"&&shore>0&&fine>.64)c=mix(c,[251,255,247],.43);
         if(id==="volcano"&&shore>.04&&salt>.93)c=mix(c,[140,117,88],.32);
       }else if(id==="autumn"||id==="lake"){
-        const autumn=id==="autumn",shore=GroundValley.surface(id,x,y);
+        const autumn=id==="autumn",shore=root.GroundValley.surface(id,x,y);
         const greenery=autumn?mix([89,101,57],[161,144,76],f):mix([55,86,61],[129,130,75],f);
         const sand=autumn?[167,145,98]:[195,158,109];
         const wet=autumn?mix([55,99,94],[106,158,139],f):mix([51,110,127],[99,158,156],f);
@@ -100,3 +101,5 @@
   }
   return {get};
 })();
+if (typeof root.publishSceneModule === "function") root.publishSceneModule("GroundSurfaces", root.GroundSurfaces);
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

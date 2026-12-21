@@ -179,5 +179,6 @@
     bounds:id=>{const entry=byId.get(id);return entry?.def.provider?root[entry.def.provider]?.bounds?.(id):null;}
   };
   root.CubeHabitats=api;
+  if(typeof root.publishSceneModule==="function")root.publishSceneModule("CubeHabitats",api);
   if(typeof module==="object"&&module.exports)module.exports=api;
-})(((typeof __sceneCubeRoot !== "undefined" && __sceneCubeRoot) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));
+})(((typeof GameGlobal !== "undefined" && GameGlobal && typeof GameGlobal.SceneCubeRoot === "function" && GameGlobal.SceneCubeRoot()) || (typeof GameGlobal !== "undefined" && GameGlobal) || (typeof globalThis !== "undefined" && globalThis) || (typeof window !== "undefined" && window) || self));

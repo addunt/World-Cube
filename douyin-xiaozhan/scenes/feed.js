@@ -1,0 +1,61 @@
+import { drawChip } from "../hud.js";
+
+export function createScene() {
+  let app = null;
+  let press = null;
+  let hint = "点一下开始拼";
+
+  function cubeHit(p) {
+    if (!app || !p) return false;
+    const box = app.box;
+    if (!box) return false;
+    return p.x >= box.left && p.x <= box.right && p.y >= box.top && p.y <= box.bottom;
+  }
+
+  return {
+    mount(hostApp) {
+      app = hostApp;
+      press = null;
+      if (window.FantasyCampaign) window.FantasyCampaign.backToIdle();
+      if (window.CubeHost) window.CubeHost.setSuite("title");
+    },
+    unmount() {
+      app = null;
+      press = null;
+    },
+    onLayout() {},
+    cancelPress() { press = null; },
+    update() { return true; },
+    onPointer(type, p, e) {
+      if (!app) return;
+      if (type === "pointerdown") {
+        press = cubeHit(p) ? { id: e.pointerId, x: p.x, y: p.y } : null;
+        return;
+      }
+      if (!press || e.pointerId !== press.id) return;
+      if (type === "pointermove") return;
+      const tapped = press;
+      press = null;
+      if (type !== "pointerup" || !cubeHit(p)) return;
+      if (Math.hypot(p.x - tapped.x, p.y - tapped.y) > 22) return;
+      const cube = window.FantasyCube;
+      if (cube && cube.nudge) cube.nudge();
+      if (window.CubeHost) window.CubeHost.flash();
+      hint = "已拧一层";
+      app.vibrate();
+      app.invalidate();
+    },
+    render(ctx) {
+      if (!app) return;
+      window.CubeHost.composite();
+      app.applyDesignTransform(ctx);
+      const box = app.box;
+      if (!box) return;
+      const chipW = Math.min(420, box.right - box.left);
+      const chipH = 96;
+      const x = (box.left + box.right - chipW) / 2;
+      const y = Math.min(box.bottom - chipH - 12, box.top + (box.bottom - box.top) * 0.72);
+      drawChip(ctx, app.font, x, y, chipW, chipH, ["奇幻魔方", hint]);
+    }
+  };
+}

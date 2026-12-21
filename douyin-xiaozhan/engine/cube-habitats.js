@@ -21,8 +21,8 @@
     original:Object.freeze({scenes,atlasOf:{PZ:"reef",PX:"marsh",PY:"autumn",NX:"lake",NZ:"root",NY:"kelp"}}),
     natural:Object.freeze({scenes:naturalScenes,atlasOf:{PY:"snow",PZ:"bamboo",PX:"oasis",NX:"island",NZ:"volcano",NY:"firefly"}})
   });
-  const catalog=root.SuiteCatalog||(typeof require==="function"?require("./suite-catalog.js"):null);
-  const suites=catalog?catalog.create(legacy):legacy;
+  const catalog=root.SuiteCatalog;
+  const suites=catalog.create(legacy);
   const byId=new Map(Object.entries(suites).flatMap(([suite,def])=>def.scenes.map(scene=>[scene.id,{suite,def}])));
   const naturalIds=new Set(naturalScenes.map(scene=>scene.id));
   const rnd = seed => {

@@ -46,8 +46,12 @@
   }
   function fit(view,points,width,height,getCamera){
     if(!points.length||width<=0||height<=0)return view.slice();
-    const result=view.slice(),{right,up}=root.GroundCamera.axes(view),unitScale=Math.min(width,height)*.166;
-    result[2]=1;
+    let result=view.slice(),{right,up}=root.GroundCamera.axes(view),unitScale=Math.min(width,height)*.166;
+    const setZoom=next=>{result=root.GroundCamera.withZoom?root.GroundCamera.withZoom(result,next):(result[2]=next,result);};
+    const readFocus=()=>root.GroundCamera.focus?root.GroundCamera.focus(result):result.slice(4,7);
+    const writeFocus=next=>{result=root.GroundCamera.withFocus?root.GroundCamera.withFocus(result,next):(result[4]=next[0],result[5]=next[1],result[6]=next[2],result);};
+    const startZoom=root.GroundCamera.zoom?root.GroundCamera.zoom(view):view[2];
+    setZoom(1);
     const bounds=()=>{
       const camera=getCamera(result,width,height),box=[Infinity,Infinity,-Infinity,-Infinity];
       for(const p of points){const [x,y]=camera.project(p);box[0]=Math.min(box[0],x);box[1]=Math.min(box[1],y);box[2]=Math.max(box[2],x);box[3]=Math.max(box[3],y);}
@@ -58,10 +62,12 @@
     // differ from the actual projected midpoint used by the renderer.
     for(let i=0;i<6;i++){
       const [l,t,r,b]=bounds(),dx=((l+r)/2-width/2)/unitScale,dy=((t+b)/2-height/2)/unitScale;
-      for(let k=0;k<3;k++)result[k+4]+=right[k]*dx-up[k]*dy;
+      const look=readFocus();
+      for(let k=0;k<3;k++)look[k]+=right[k]*dx-up[k]*dy;
+      writeFocus(look);
     }
     const [l,t,r,b]=bounds(),short=Math.min(width,height),padding=Math.min(short*.12,Math.max(28,short*(height>width*1.08?.07:.05)));
-    result[2]=Math.min(view[2],.985*(width-2*padding)/(r-l),.985*(height-2*padding)/(b-t));
+    setZoom(Math.min(startZoom,.985*(width-2*padding)/(r-l),.985*(height-2*padding)/(b-t)));
     return result;
   }
   root.HabitatFraming=Object.freeze({points,fit});

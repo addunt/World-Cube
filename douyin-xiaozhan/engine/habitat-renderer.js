@@ -132,8 +132,9 @@ root.HabitatRenderer = function(gl, art, atlas) {
   const add=(a,b,k)=>a.map((v,i)=>v+b[i]*k);
   function getCamera(view,w,h){
     const {eye,right,up}=root.GroundCamera.axes(view);
-    const focus=view.slice(4,7);
-    const scale=Math.min(w,h)*.166*view[2];
+    const focus=root.GroundCamera.focus?root.GroundCamera.focus(view):view.slice(4,7);
+    const zoom=root.GroundCamera.zoom?root.GroundCamera.zoom(view):view[2];
+    const scale=Math.min(w,h)*.166*zoom;
     const lens=13;
     const column=(p,translation)=>{
       const v=translation?p.map((k,i)=>k-(focus[i]||0)):p;

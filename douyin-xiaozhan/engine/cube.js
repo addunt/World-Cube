@@ -151,10 +151,13 @@
     const height = viewHeight();
     const result = root.HabitatFraming.fit(base, root.HabitatFraming.points(art, atlasOf, cubies), width, height, getCamera);
     if (mode === "idle" && width > 0 && height > 0) {
-      const unitScale = Math.min(width, height) * 0.166 * (result[2] || 1);
+      const zoom = root.GroundCamera.zoom ? root.GroundCamera.zoom(result) : result[2];
+      const unitScale = Math.min(width, height) * 0.166 * (zoom || 1);
       const dy = (height * TITLE_CUBE_LIFT) / unitScale;
       const { up } = root.GroundCamera.axes(result);
-      for (let k = 0; k < 3; k++) result[k + 4] -= up[k] * dy;
+      const focus = root.GroundCamera.focus ? root.GroundCamera.focus(result) : result.slice(4, 7);
+      for (let k = 0; k < 3; k++) focus[k] -= up[k] * dy;
+      return root.GroundCamera.withFocus ? root.GroundCamera.withFocus(result, focus) : (result[4] = focus[0], result[5] = focus[1], result[6] = focus[2], result);
     }
     return result;
   }
@@ -168,7 +171,7 @@
 
   function visibleFace(camera) {
     if (suite !== "original" && focusedFace) return focusedFace;
-    const focus = camera.slice(4, 7);
+    const focus = root.GroundCamera.focus ? root.GroundCamera.focus(camera) : camera.slice(4, 7);
     const dir = Math.hypot(...focus) > .65 ? focus : getCamera(camera, 1, 1).eye;
     return faces.reduce((best, item) => dot(item[1].normal, dir) > dot(best[1].normal, dir) ? item : best)[0];
   }
@@ -246,8 +249,7 @@
       view = sceneView(focusedFace, closeView);
       return;
     }
-    const resizeView = view.slice();
-    resizeView[2] = 1.21;
+    const resizeView = root.GroundCamera.withZoom ? root.GroundCamera.withZoom(view, 1.21) : (view.slice(0, 2).concat([1.21], view.slice(3)));
     view = root.HabitatFraming.fit(resizeView, root.HabitatFraming.points(art, atlasOf, cubies), viewWidth(), viewHeight(), getCamera);
   }
 
@@ -284,10 +286,13 @@
       paint(cubies, active.move, active.move.dir * quarter * turnEase(u), view, modelTime);
     } else {
       applyPendingFit();
-      const idleView = view.slice();
+      let idleView = view.slice();
       if (mode === "idle" && !motionPreference.matches) {
-        idleView[0] = view[0] + Math.sin((clock + idleOffset) * 0.22) * 0.28;
-        idleView[1] = view[1] + Math.cos((clock + idleOffset) * 0.16) * 0.06;
+        idleView = root.GroundCamera.sway(
+          view,
+          Math.sin((clock + idleOffset) * 0.22) * 0.28,
+          Math.cos((clock + idleOffset) * 0.16) * 0.06
+        );
       }
       paint(cubies, null, 0, idleView, modelTime);
     }
@@ -460,14 +465,20 @@
     }
     return true;
   }
-  function moveForPick(hit, dx, dy) {
-    const base = lastView.project(hit.anchor);
+  function moveForPick(hit, dx, dy, camera = lastView) {
+    const base = camera.project(hit.anchor);
     const options = [];
     for (const [axis, index] of Object.entries(axisIndex)) {
       if (Math.abs(hit.normal[index]) > .9) continue;
-      const moved = lastView.project(state.rotate(hit.anchor, axis, .12));
-      const rx = moved[0] - base[0], ry = moved[1] - base[1];
-      const length = Math.hypot(rx, ry);
+      const moved = camera.project(state.rotate(hit.anchor, axis, .12));
+      let rx = moved[0] - base[0], ry = moved[1] - base[1];
+      let length = Math.hypot(rx, ry);
+      if (length < .01 && camera.right && camera.up) {
+        const spin = state.rotate(hit.anchor, axis, .12).map((n, i) => n - hit.anchor[i]);
+        rx = spin[0] * camera.right[0] + spin[1] * camera.right[1] + spin[2] * camera.right[2];
+        ry = -(spin[0] * camera.up[0] + spin[1] * camera.up[1] + spin[2] * camera.up[2]);
+        length = Math.hypot(rx, ry);
+      }
       if (length < .01) continue;
       const agreement = (rx * dx + ry * dy) / length;
       options.push({ axis, layer: hit.cubie.pos[index], dir: agreement < 0 ? -1 : 1, score: Math.abs(agreement) });
@@ -492,12 +503,12 @@
       const hit = pickable.find((item) => inside(point, item.points));
       cameraMove = null;
       if (typeof onInteract === "function") onInteract();
-      pointer = { held: true, id: pointerId, x: cssX, y: cssY, view: view.slice(), hit, done: false };
+      pointer = { held: true, id: pointerId, x: cssX, y: cssY, startX: cssX, startY: cssY, hit, done: false };
       return;
     }
     if (type === "pointermove") {
       if (!pointer || !pointer.held || pointer.id !== pointerId || pointer.done) return;
-      const dx = cssX - pointer.x, dy = cssY - pointer.y;
+      const dx = cssX - pointer.startX, dy = cssY - pointer.startY;
       if (pointer.hit) {
         if (Math.hypot(dx, dy) < 12) return;
         const move = moveForPick(pointer.hit, dx, dy);
@@ -506,11 +517,16 @@
           turn({ axis: move.axis, layer: move.layer, dir: move.dir });
         }
       } else {
-        view = [pointer.view[0] - dx * .009, clamp(pointer.view[1] + dy * .009, -1.53, 1.53), ...pointer.view.slice(2)];
-        closeView = false;
-        focusedFace = null;
-        markCloseView();
-        wake();
+        const ddx = cssX - pointer.x, ddy = cssY - pointer.y;
+        pointer.x = cssX;
+        pointer.y = cssY;
+        if (ddx || ddy) {
+          view = root.GroundCamera.orbit(view, ddx, ddy);
+          closeView = false;
+          focusedFace = null;
+          markCloseView();
+          wake();
+        }
       }
       return;
     }
@@ -675,6 +691,7 @@
         historyLength: history.length,
         scrambleDepth: SCRAMBLE_DEPTH,
         view: view.slice(),
+        camera: root.GroundCamera.axes(view),
         cubies: cloneValue(cubies)
       };
     }
@@ -712,6 +729,7 @@
 
   root.FantasyCube.attach = attach;
   root.FantasyCube.handlePointer = handlePointer;
+  root.FantasyCube.moveForPick = moveForPick;
   root.FantasyCube.resize = onStageResize;
   root.FantasyCube.renderFrame = renderFrame;
   root.FantasyCube.needsFrame = needsFrame;

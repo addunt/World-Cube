@@ -23,12 +23,15 @@ export function createScene() {
       press = null;
       if (root.FantasyCampaign) root.FantasyCampaign.backToIdle();
       if (root.CubeHost) root.CubeHost.setSuite("title");
+      if (app.invalidateHud) app.invalidateHud();
+    },
+    onLayout() {
+      if (app && app.invalidateHud) app.invalidateHud();
     },
     unmount() {
       app = null;
       press = null;
     },
-    onLayout() {},
     cancelPress() { press = null; },
     update() { return true; },
     onPointer(type, p, e) {
@@ -48,11 +51,14 @@ export function createScene() {
       if (root.CubeHost) root.CubeHost.flash();
       hint = "已拧一层";
       app.vibrate();
-      app.invalidate();
+      if (app.invalidateHud) app.invalidateHud();
+      else app.invalidate();
+    },
+    hudKey() {
+      return hint;
     },
     render(ctx) {
       if (!app) return;
-      root.CubeHost.composite();
       app.applyDesignTransform(ctx);
       const box = app.box;
       if (!box) return;

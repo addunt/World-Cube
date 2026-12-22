@@ -4,6 +4,8 @@
 
 `scene-cube/`、`xhs-minitool/` 和现有站点部署配置未被修改。
 
+主屏幕 `#game` 使用 WebGL2 直接出画。背景和 HUD 画在离屏 2D 画布上，再作为纹理叠加；滑动拧层时 HUD 纹理按 dirty flag 跳过重绘和上传。`main.js` 维护唯一的 `requestAnimationFrame` 主循环。
+
 ## 目录
 
 ```
@@ -14,7 +16,7 @@ douyin-xiaozhan/
   scenes/feed.js          Feed：竖屏点按，缓慢旋转的 3D 魔方
   scenes/detail.js        详情：五关拖动拧层、空白处转视角、画布成绩
   campaign.js             五关进度与称号
-  host.js                 单主屏画布合成（背景 + WebGL 魔方）
+  host.js                 主画布 WebGL2 直出（背景/HUD 离屏纹理叠加）
   hud.js                  画布 UI
   engine/                 从 xhs-minitool 迁入并适配离屏画布的渲染源码
   fonts/                  霞鹜文楷子集 TTF（替换原 woff2）

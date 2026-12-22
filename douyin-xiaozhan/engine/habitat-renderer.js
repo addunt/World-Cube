@@ -147,10 +147,10 @@ root.HabitatRenderer = function(gl, art, atlas) {
     const stored=canvasView&&canvasView.stored?canvasView.stored(canvas):null;
     const w=(stored&&stored.w)||canvas.clientWidth||0,h=(stored&&stored.h)||canvas.clientHeight||0;
     if(!w||!h)return {camera:getCamera(view,1,1),picks:[]};
-    if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+    if((canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)) && !(root.CubeHost && root.CubeHost.canvas && root.CubeHost.canvas()===canvas)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
     const camera=getCamera(view,w,h);
-    gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(0,0,0,0);
-    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
+    gl.viewport(0,0,canvas.width,canvas.height);
+    gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);
     gl.useProgram(pg);gl.enableVertexAttribArray(0);gl.enableVertexAttribArray(1);gl.uniform1i(u.painting,0);
     const items=[], picks=[];
     for(const cubie of cubies){

@@ -7,3 +7,32 @@ export function pointerToCanvasUV(event, canvas) {
   }
   return null;
 }
+
+export function canvasPixelToDesign(px, py, view, designW, designH) {
+  const scale = Math.min(view.canvasWidth / designW, view.canvasHeight / designH);
+  const ox = (view.canvasWidth - designW * scale) / 2;
+  const oy = (view.canvasHeight - designH * scale) / 2;
+  return { x: (px - ox) / scale, y: (py - oy) / scale, scale: scale, ox: ox, oy: oy };
+}
+
+export function designToCanvasPixel(x, y, view, designW, designH) {
+  const scale = Math.min(view.canvasWidth / designW, view.canvasHeight / designH);
+  const ox = (view.canvasWidth - designW * scale) / 2;
+  const oy = (view.canvasHeight - designH * scale) / 2;
+  return { x: x * scale + ox, y: y * scale + oy, scale: scale, ox: ox, oy: oy };
+}
+
+export function cssToDesign(cssX, cssY, view, canvas, designW, designH) {
+  return canvasPixelToDesign(cssX * view.dpr, cssY * view.dpr, {
+    canvasWidth: canvas.width,
+    canvasHeight: canvas.height
+  }, designW, designH);
+}
+
+export function designToCss(x, y, view, designW, designH) {
+  const mapped = designToCanvasPixel(x, y, {
+    canvasWidth: view.canvasWidth,
+    canvasHeight: view.canvasHeight
+  }, designW, designH);
+  return { x: mapped.x / view.dpr, y: mapped.y / view.dpr };
+}

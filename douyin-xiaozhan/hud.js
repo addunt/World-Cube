@@ -26,13 +26,26 @@ export function drawPlaque(ctx, x, y, w, h) {
   ctx.restore();
 }
 
-export function drawButton(ctx, font, box, label) {
-  ctx.save();
+const buttonFills = typeof WeakMap === "function" ? new WeakMap() : null;
+let fallbackFill = null;
+
+function buttonFill(ctx, box) {
+  const key = box.x + ":" + box.y + ":" + box.w + ":" + box.h;
+  const cached = buttonFills ? buttonFills.get(ctx) : fallbackFill;
+  if (cached && cached.key === key) return cached.grad;
   const g = ctx.createLinearGradient(box.x, box.y, box.x, box.y + box.h);
   g.addColorStop(0, "#c6f4e5");
   g.addColorStop(0.46, "#7ed9c4");
   g.addColorStop(1, "#4eae9b");
-  ctx.fillStyle = g;
+  const entry = { key: key, grad: g };
+  if (buttonFills) buttonFills.set(ctx, entry);
+  else fallbackFill = entry;
+  return g;
+}
+
+export function drawButton(ctx, font, box, label) {
+  ctx.save();
+  ctx.fillStyle = buttonFill(ctx, box);
   ctx.strokeStyle = "#3f8f82";
   ctx.lineWidth = 3;
   roundRect(ctx, box.x, box.y, box.w, box.h, 18);

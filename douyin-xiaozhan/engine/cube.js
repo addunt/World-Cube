@@ -50,14 +50,18 @@
   function hideFallback() { fallbackText = ""; }
   function createGl(antialias) {
     if (!stageCanvas) return null;
-    const opts = { alpha: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: true };
+    const opts = { alpha: true, antialias: !!antialias, premultipliedAlpha: true, preserveDrawingBuffer: false };
     try {
-      return stageCanvas.getContext("webgl", opts) || stageCanvas.getContext("experimental-webgl", opts);
+      return stageCanvas.getContext("webgl2", opts) || stageCanvas.getContext("webgl", opts) || stageCanvas.getContext("experimental-webgl", opts);
     } catch (err) {
       return null;
     }
   }
   function densityFor(width, height) {
+    if (root.CubeHost && typeof root.CubeHost.cssSize === "function") {
+      const size = root.CubeHost.cssSize();
+      if (size && size.dpr) return size.dpr;
+    }
     const w = Math.max(1, width), h = Math.max(1, height);
     const cap = qualityTier === "low" ? 1 : 1.5;
     const budget = qualityTier === "low" ? 1000000 : 2000000;
@@ -115,8 +119,9 @@
   let view = [.12, .42, 1.05, 0, 0, .08, 0];
   let closeView = false, focusedFace = null, pendingFit = false;
   let animation = null, cameraMove = null;
-  let lastManualTime = 0, manualStart = 0, raf = 0, lastFrameClock = 0;
+  let lastManualTime = 0, manualStart = 0, lastFrameClock = 0;
   let pointer = null;
+  let viewDirty = false;
   const history = [];
   let idleOffset = 0;
 
@@ -306,20 +311,35 @@
       if (median > 42) {
         qualityTier = "low";
         frameSamples.length = 0;
+        wake();
       }
     }
   }
-  function refresh(clock) {
-    raf = 0;
-    if (pageHidden || contextDead) return;
-    if (lastFrameClock) considerDowngrade(clock - lastFrameClock);
-    lastFrameClock = clock;
-    draw(clock / 1000);
-    if (mode === "idle" || animation || cameraMove || (mode === "play" && !motionPreference.matches)) schedule();
+  function needsFrame() {
+    if (pageHidden || contextDead) return false;
+    if (viewDirty) return true;
+    if (pointer && pointer.held) return true;
+    if (animation || cameraMove) return true;
+    if (mode === "idle" && !motionPreference.matches) return true;
+    if (mode === "play" && !motionPreference.matches) return true;
+    return false;
+  }
+  function wake() {
+    viewDirty = true;
+    if (root.CubeHost && typeof root.CubeHost.invalidate === "function") root.CubeHost.invalidate();
+  }
+  function renderFrame(clock) {
+    if (pageHidden || contextDead) return false;
+    const stamp = clock == null ? performance.now() : clock;
+    if (lastFrameClock) considerDowngrade(stamp - lastFrameClock);
+    lastFrameClock = stamp;
+    draw(stamp / 1000);
+    viewDirty = false;
+    return needsFrame();
   }
   function schedule() {
     if (pageHidden || contextDead) return;
-    if (!raf) raf = requestAnimationFrame(refresh);
+    wake();
   }
 
   function look(face, near) {
@@ -490,8 +510,7 @@
         closeView = false;
         focusedFace = null;
         markCloseView();
-        draw(now());
-        schedule();
+        wake();
       }
       return;
     }
@@ -501,7 +520,7 @@
     listenersBound = true;
   }
   function onStageResize() {
-    if (stageCanvas) {
+    if (stageCanvas && !(root.CubeHost && root.CubeHost.canvas && root.CubeHost.canvas() === stageCanvas)) {
       const cssW = viewWidth();
       const cssH = viewHeight();
       const dpr = densityFor(cssW, cssH);
@@ -568,7 +587,6 @@
       pageHidden = true;
       hiddenAt = performance.now();
       lastFrameClock = 0;
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
     };
     resumeActivity = function () {
       if (pageHidden && hiddenAt) shiftClocks((performance.now() - hiddenAt) / 1000);
@@ -581,7 +599,6 @@
       }
     };
     stopLoop = function () {
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
       lastFrameClock = 0;
     };
     if (!motionPreference.matches) schedule();
@@ -696,6 +713,9 @@
   root.FantasyCube.attach = attach;
   root.FantasyCube.handlePointer = handlePointer;
   root.FantasyCube.resize = onStageResize;
+  root.FantasyCube.renderFrame = renderFrame;
+  root.FantasyCube.needsFrame = needsFrame;
+  root.FantasyCube.wake = wake;
   root.FantasyCube.pause = function () { if (pauseActivity) pauseActivity(); };
   root.FantasyCube.resume = function () { if (resumeActivity) resumeActivity(); };
   root.FantasyCube.nudge = function () {

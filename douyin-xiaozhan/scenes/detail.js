@@ -9,6 +9,7 @@ export function createScene() {
   let app = null;
   let drag = null;
   let buttons = [];
+  let lastHudKey = "";
 
   function layoutButtons() {
     buttons = [];
@@ -62,8 +63,10 @@ export function createScene() {
     mount(hostApp) {
       app = hostApp;
       drag = null;
+      lastHudKey = "";
       ensurePlay();
       layoutButtons();
+      if (app.invalidateHud) app.invalidateHud();
     },
     unmount() {
       drag = null;
@@ -71,13 +74,33 @@ export function createScene() {
     },
     onLayout() {
       drag = null;
+      lastHudKey = "";
       layoutButtons();
+      if (app && app.invalidateHud) app.invalidateHud();
     },
     cancelPress() { drag = null; },
+    hudKey() {
+      const state = root.FantasyCampaign.inspect();
+      const fallback = root.FantasyCube && root.FantasyCube.fallback ? root.FantasyCube.fallback() : "";
+      return [
+        state.mode,
+        state.currentLevel,
+        state.hint ? 1 : 0,
+        state.mode === "clear" ? state.moves : 0,
+        state.mode === "clear" ? state.title : "",
+        state.levelName,
+        fallback
+      ].join("|");
+    },
     update() {
       const state = root.FantasyCampaign.inspect();
       if (state.mode === "play") root.FantasyCampaign.noteMove();
-      layoutButtons();
+      const key = this.hudKey();
+      if (key !== lastHudKey) {
+        lastHudKey = key;
+        layoutButtons();
+        if (app && app.invalidateHud) app.invalidateHud();
+      }
       return true;
     },
     onPointer(type, p, e) {
@@ -112,7 +135,8 @@ export function createScene() {
         else if (ended.button === "replay") root.FantasyCampaign.replayLevel();
         else if (ended.button === "next") root.FantasyCampaign.continueAfterClear();
         else if (ended.button === "continue") root.FantasyCampaign.startOrContinue();
-        app.invalidate();
+        if (app.invalidateHud) app.invalidateHud();
+        else app.invalidate();
         return;
       }
       const css = cssFromDesign(p);
@@ -120,7 +144,6 @@ export function createScene() {
     },
     render(ctx) {
       if (!app) return;
-      root.CubeHost.composite();
       app.applyDesignTransform(ctx);
       const box = app.box;
       if (!box) return;

@@ -1,4 +1,4 @@
-import { pointerToCanvasUV } from "./pointer-coordinates.js";
+import { pointerToCanvasUV, canvasPixelToDesign } from "./pointer-coordinates.js";
 import { createCloudProgress } from "./cloud-progress.js";
 import { createScene as createFeedScene } from "./scenes/feed.js";
 
@@ -15,7 +15,7 @@ const FALLBACK = { left: 56, top: 196, right: W * 0.8, bottom: H * 0.75 };
 
 let canvas = null;
 let ctx = null;
-const view = { dpr: 1, scale: 1, ox: 0, oy: 0 };
+const view = { dpr: 1, scale: 1, ox: 0, oy: 0, canvasWidth: 1, canvasHeight: 1 };
 let snapshot = null;
 let box = FALLBACK;
 let font = '"LXGW WenKai", "WenQuanYi Micro Hei", "Noto Serif CJK SC", serif';
@@ -43,28 +43,35 @@ const progress = createCloudProgress(
 
 function applyCanvasSize() {
   if (!canvas) return false;
-  const nextDpr = Math.min(window.devicePixelRatio || 1, 2);
-  const nextW = Math.max(1, Math.round(window.innerWidth * nextDpr));
-  const nextH = Math.max(1, Math.round(window.innerHeight * nextDpr));
-  const changed = view.dpr !== nextDpr || canvas.width !== nextW || canvas.height !== nextH;
-  view.dpr = nextDpr;
-  if (root.CubeHost) root.CubeHost.resize(window.innerWidth, window.innerHeight, nextDpr);
+  const nextDpr = root.CubeHost && root.CubeHost.renderDpr
+    ? root.CubeHost.renderDpr(window.devicePixelRatio || 1)
+    : Math.min(window.devicePixelRatio || 1, 1.5);
+  if (root.CubeHost) root.CubeHost.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
   canvas = root.CubeHost.canvas();
   ctx = root.CubeHost.context();
+  const hostSize = root.CubeHost && root.CubeHost.cssSize ? root.CubeHost.cssSize() : null;
+  const usedDpr = hostSize && hostSize.dpr ? hostSize.dpr : nextDpr;
+  const nextW = Math.max(1, Math.round(window.innerWidth * usedDpr));
+  const nextH = Math.max(1, Math.round(window.innerHeight * usedDpr));
+  const changed = view.dpr !== usedDpr || canvas.width !== nextW || canvas.height !== nextH;
+  view.dpr = usedDpr;
+  view.canvasWidth = canvas.width;
+  view.canvasHeight = canvas.height;
   view.scale = Math.min(canvas.width / W, canvas.height / H);
   view.ox = (canvas.width - W * view.scale) / 2;
   view.oy = (canvas.height - H * view.scale) / 2;
+  if (changed && root.CubeHost && root.CubeHost.markHudDirty) root.CubeHost.markHudDirty();
   return changed;
 }
 
 function toDesign(x, y) {
-  return { x: (x * view.dpr - view.ox) / view.scale, y: (y * view.dpr - view.oy) / view.scale };
+  return canvasPixelToDesign(x * view.dpr, y * view.dpr, view, W, H);
 }
 
 function pointerToDesign(e) {
   const point = pointerToCanvasUV(e, canvas);
   if (!point) return null;
-  return { x: (point.x * canvas.width - view.ox) / view.scale, y: (point.y * canvas.height - view.oy) / view.scale };
+  return canvasPixelToDesign(point.x * canvas.width, point.y * canvas.height, view, W, H);
 }
 
 function designRect(rect) {
@@ -117,6 +124,10 @@ const app = {
   get font() { return font; },
   get box() { return box; },
   invalidate: invalidate,
+  invalidateHud() {
+    if (root.CubeHost && root.CubeHost.markHudDirty) root.CubeHost.markHudDirty();
+    invalidate();
+  },
   applyDesignTransform(target) {
     target.setTransform(view.scale, 0, 0, view.scale, view.ox, view.oy);
   },
@@ -133,19 +144,37 @@ function loadDetailModule() {
   return import("./scenes/detail.js");
 }
 
-function render() {
-  if (paused || !ctx) return;
-  if (active) active.render(ctx);
-  else if (root.CubeHost) root.CubeHost.composite();
+function paintHud(target) {
+  if (!target) return;
+  target.setTransform(1, 0, 0, 1, 0, 0);
+  target.clearRect(0, 0, canvas.width, canvas.height);
+  if (active) active.render(target);
   if (wanted !== "detail" || activeName === wanted || !box) return;
-  app.applyDesignTransform(ctx);
-  ctx.fillStyle = "#f3e6c8";
-  ctx.fillRect(box.left, box.bottom - MIN_HIT, box.right - box.left, MIN_HIT);
-  ctx.fillStyle = "#3c2a16";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = "28px " + font;
-  ctx.fillText(loadFailed ? "详情加载失败，点此重试" : "正在加载详情…", (box.left + box.right) / 2, box.bottom - MIN_HIT / 2);
+  app.applyDesignTransform(target);
+  target.fillStyle = "#f3e6c8";
+  target.fillRect(box.left, box.bottom - MIN_HIT, box.right - box.left, MIN_HIT);
+  target.fillStyle = "#3c2a16";
+  target.textAlign = "center";
+  target.textBaseline = "middle";
+  target.font = "28px " + font;
+  target.fillText(loadFailed ? "详情加载失败，点此重试" : "正在加载详情…", (box.left + box.right) / 2, box.bottom - MIN_HIT / 2);
+}
+
+function render() {
+  if (paused || !ctx || !canvas) return;
+  if (root.CubeHost && root.CubeHost.hudNeedsPaint && root.CubeHost.hudNeedsPaint()) {
+    paintHud(ctx);
+    if (root.CubeHost.finishHudPaint) root.CubeHost.finishHudPaint();
+  }
+  if (root.CubeHost && root.CubeHost.beginFrame) {
+    root.CubeHost.beginFrame();
+    if (root.FantasyCube && root.FantasyCube.renderFrame) {
+      root.FantasyCube.renderFrame(performance.now());
+    }
+    root.CubeHost.endFrame();
+  } else if (root.CubeHost) {
+    root.CubeHost.composite();
+  }
 }
 
 function markReady() {
@@ -163,6 +192,7 @@ function switchScene(name) {
   if (name !== wanted) {
     active?.cancelPress?.();
     loadFailed = false;
+    if (root.CubeHost && root.CubeHost.markHudDirty) root.CubeHost.markHudDirty();
     invalidate();
   }
   wanted = name;
@@ -177,6 +207,7 @@ function switchScene(name) {
     invalidate();
     return;
   }
+  if (root.CubeHost && root.CubeHost.markHudDirty) root.CubeHost.markHudDirty();
   switching = loadDetailModule()
     .then(function (mod) { return mod.createScene; })
     .then(function (createScene) { loaded[name] = createScene; })
@@ -217,7 +248,7 @@ function bindInput() {
         invalidate();
       } else if (active && activeName === wanted) {
         active.onPointer(type, point, e);
-        if (type !== "pointermove") invalidate();
+        invalidate();
       }
     });
   });
@@ -233,10 +264,15 @@ function frame(now) {
   frameId = null;
   if (paused) return;
   last = now;
-  const animating = active?.update ? active.update() !== false : true;
+  const cubeInfo = root.FantasyCube && root.FantasyCube.inspect ? root.FantasyCube.inspect() : null;
+  if (cubeInfo && cubeInfo.qualityTier === "low" && view.dpr > 1) applyCanvasSize();
+  if (active?.update) active.update();
   render();
   markReady();
-  if (animating && frameId === null) frameId = requestAnimationFrame(frame);
+  const cubeBusy = root.FantasyCube && root.FantasyCube.needsFrame ? root.FantasyCube.needsFrame() : true;
+  const hudBusy = root.CubeHost && root.CubeHost.hudNeedsPaint ? root.CubeHost.hudNeedsPaint() : false;
+  const flashBusy = root.CubeHost && root.CubeHost.flashing ? root.CubeHost.flashing() : false;
+  if ((cubeBusy || hudBusy || flashBusy || switching) && frameId === null) frameId = requestAnimationFrame(frame);
 }
 
 async function loadFont() {
@@ -249,6 +285,7 @@ async function loadFont() {
   }
   if (family) {
     font = JSON.stringify(family) + ', "WenQuanYi Micro Hei", serif';
+    if (root.CubeHost && root.CubeHost.markHudDirty) root.CubeHost.markHudDirty();
     invalidate();
   }
 }
@@ -275,6 +312,7 @@ function start() {
   if (root.CubeHost && root.CubeHost.boot && !root.CubeHost.canvas()) root.CubeHost.boot();
   canvas = root.CubeHost.canvas();
   ctx = root.CubeHost.context();
+  if (root.CubeHost.setInvalidate) root.CubeHost.setInvalidate(invalidate);
   applyCanvasSize();
   bindInput();
   window.addEventListener("resize", resize);
